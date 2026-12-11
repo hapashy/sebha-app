@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sebha/core/storage/key_value_store.dart';
 import 'package:sebha/features/sebha/presentation/widgets/app_buttons.dart';
+import 'package:sebha/features/sebha/presentation/screens/adhkar_manager_screen.dart';
 import 'package:sebha/features/sebha/presentation/widgets/app_icons.dart';
 
 import 'pump_app.dart';
@@ -9,9 +10,21 @@ import 'pump_app.dart';
 /// The list's settings screen: adding, editing, deleting and restoring.
 void main() {
   Future<void> openManager(WidgetTester tester) async {
-    await tester.tap(find.byType(IconTile).at(2));
+    await openTasbih(tester);
+    await tester.tap(pickerButton());
     await tester.pumpAndSettle();
     await tester.tap(find.text('تخصيص الأذكار'));
+    await tester.pumpAndSettle();
+  }
+
+  /// The manager's own back button, not the counter's behind it.
+  Future<void> leaveManager(WidgetTester tester) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AdhkarManagerScreen),
+        matching: find.byType(IconTile),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -56,8 +69,7 @@ void main() {
     expect(stored, contains('"audio":null'));
 
     // Back on the counter, the new dhikr is the one being counted.
-    await tester.tap(find.byType(IconTile).first);
-    await tester.pumpAndSettle();
+    await leaveManager(tester);
     expect(find.text('لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ'), findsOneWidget);
     expect(find.text('/ 7'), findsOneWidget);
   });
@@ -100,8 +112,7 @@ void main() {
     expect(find.text('تسبيح الصبح'), findsOneWidget);
     expect(find.textContaining('العدد 40'), findsOneWidget);
 
-    await tester.tap(find.byType(IconTile).first);
-    await tester.pumpAndSettle();
+    await leaveManager(tester);
     expect(find.text('/ 40'), findsOneWidget);
   });
 
@@ -163,10 +174,6 @@ void main() {
     );
     await tester.enterText(find.byType(TextField).at(2), '7');
     await tester.tap(find.text('حفظ'));
-    await tester.pumpAndSettle();
-
-    // Back to the counter before the restart, so the new app opens on it.
-    await tester.tap(find.byType(IconTile).first);
     await tester.pumpAndSettle();
 
     await pumpSebhaApp(tester, store: store);

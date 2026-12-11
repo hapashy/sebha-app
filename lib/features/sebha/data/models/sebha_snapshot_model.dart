@@ -1,3 +1,5 @@
+import 'package:sebha/features/sections/domain/entities/session_progress.dart';
+
 import '../../domain/entities/dhikr.dart';
 import '../../domain/entities/dhikr_entry.dart';
 import '../../domain/entities/sebha_library.dart';
@@ -19,12 +21,17 @@ import '../../domain/repositories/dhikr_repository.dart';
 /// One field is added on top of the shared shape: `name`. The owner can rename
 /// a dhikr and the shared shape has nowhere to keep the new name. The web app
 /// ignores it, and a record without it falls back to the first four words.
+///
+/// `sessions` is the other added key: how far each adhkar section has been
+/// read, as `{sectionId: {index, count}}`. A record without it starts every
+/// section at its first item.
 class SebhaSnapshotModel {
   const SebhaSnapshotModel({
     required this.library,
     required this.dhikrId,
     required this.counts,
     required this.openCounting,
+    this.sessions = const <String, SessionProgress>{},
   });
 
   factory SebhaSnapshotModel.fromState(SebhaState state) => SebhaSnapshotModel(
@@ -32,6 +39,7 @@ class SebhaSnapshotModel {
         dhikrId: state.dhikrId,
         counts: Map<String, int>.unmodifiable(state.counts),
         openCounting: state.openCounting,
+        sessions: Map<String, SessionProgress>.unmodifiable(state.sessions),
       );
 
   factory SebhaSnapshotModel.parse(
@@ -69,11 +77,25 @@ class SebhaSnapshotModel {
       }
     }
 
+    final Map<String, SessionProgress> sessions = <String, SessionProgress>{};
+    final Object? storedSessions = json['sessions'];
+    if (storedSessions is Map) {
+      for (final MapEntry<Object?, Object?> entry in storedSessions.entries) {
+        final Object? key = entry.key;
+        if (key is! String || key.isEmpty) continue;
+        final SessionProgress? progress =
+            SessionProgress.tryParse(key, entry.value);
+        if (progress == null) continue;
+        sessions[key] = progress;
+      }
+    }
+
     return SebhaSnapshotModel(
       library: library,
       dhikrId: dhikrId,
       counts: counts,
       openCounting: openCounting,
+      sessions: sessions,
     );
   }
 
@@ -81,6 +103,7 @@ class SebhaSnapshotModel {
   final String dhikrId;
   final Map<String, int> counts;
   final bool openCounting;
+  final Map<String, SessionProgress> sessions;
 
   Map<String, Object?> toJson() => <String, Object?>{
         'dhikr': dhikrId,
@@ -88,6 +111,11 @@ class SebhaSnapshotModel {
             ? 'free'
             : (library.entryFor(dhikrId)?.count ?? 33),
         'counts': counts,
+        'sessions': <String, Object?>{
+          for (final MapEntry<String, SessionProgress> entry
+              in sessions.entries)
+            entry.key: entry.value.toJson(),
+        },
         'adhkar': <Object?>[
           for (final DhikrEntry entry in library.entries)
             <String, Object?>{
@@ -108,6 +136,7 @@ class SebhaSnapshotModel {
         counts: counts,
         muted: muted,
         openCounting: openCounting,
+        sessions: sessions,
       );
 
   /// With no `adhkar` key the shipped seven are used: each at 33, except the

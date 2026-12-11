@@ -1,3 +1,5 @@
+import 'package:sebha/features/sections/domain/entities/session_progress.dart';
+
 import '../../domain/entities/dhikr.dart';
 import '../../domain/entities/dhikr_entry.dart';
 import '../../domain/entities/sebha_library.dart';
@@ -56,6 +58,9 @@ class SebhaUiState {
   DhikrEntry? get entry => state.library.entryFor(state.dhikrId);
 
   int get count => state.count;
+
+  /// How far each adhkar section has been read.
+  Map<String, SessionProgress> get sessions => state.sessions;
 
   int get progress => state.progress;
 

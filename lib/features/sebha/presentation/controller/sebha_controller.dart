@@ -2,6 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:sebha/features/sections/domain/entities/adhkar_category.dart';
+import 'package:sebha/features/sections/domain/entities/adhkar_item.dart';
+import 'package:sebha/features/sections/domain/entities/session_progress.dart';
+import 'package:sebha/features/sections/domain/usecases/tap_session.dart';
+import 'package:sebha/features/sections/presentation/providers/sections_providers.dart';
+
 import '../../../../core/constants/app_strings.dart';
 import '../../domain/entities/sebha_state.dart';
 import '../../domain/entities/sebha_target.dart';
@@ -288,6 +294,57 @@ class SebhaController extends Notifier<SebhaUiState> {
     if (_disposed) return true;
     _showHint(AppStrings.libraryRestored);
     return true;
+  }
+
+  // ---- adhkar sections ----
+
+  /// One tap in a section: the item on screen is counted to its own number and
+  /// the section moves on when that number is reached.
+  Future<TapSessionResult?> tapSession(AdhkarCategory category) async {
+    final SebhaState current = state.state;
+    final SessionProgress progress =
+        current.sessions[category.id] ?? SessionProgress.start(category.id);
+    final AdhkarItem? item = category.itemOrNull(progress.index);
+    if (item == null) return null;
+
+    final TapSessionResult result =
+        await ref.read(tapSessionProvider)(current, category);
+    if (_disposed) return null;
+
+    if (!state.muted && item.hasAudio) {
+      await ref.read(dhikrAudioProvider).speak(item.audioAsset!);
+      if (_disposed) return null;
+    }
+    await ref.read(hapticsProvider).tap();
+    if (_disposed) return null;
+
+    state = state.copyWith(state: result.state, tapTick: state.tapTick + 1);
+
+    if (result.itemCompleted) {
+      if (result.sessionCompleted) {
+        await _playCompletion();
+      } else {
+        await ref.read(hapticsProvider).freeCycle();
+      }
+    }
+    return result;
+  }
+
+  /// Skips to another item of the section, counting nothing.
+  Future<void> moveSession(AdhkarCategory category, int index) async {
+    final SebhaState? next =
+        await ref.read(moveSessionProvider)(state.state, category, index);
+    if (_disposed || next == null) return;
+    state = state.copyWith(state: next, tapTick: state.tapTick + 1);
+  }
+
+  /// Starts the section over from its first item.
+  Future<void> resetSession(AdhkarCategory category) async {
+    final SebhaState? next =
+        await ref.read(resetSessionProvider)(state.state, category);
+    if (_disposed || next == null) return;
+    state = state.copyWith(state: next, tapTick: state.tapTick + 1);
+    _showHint(AppStrings.cleared);
   }
 
   void _showHint(String text, {bool undo = false}) {

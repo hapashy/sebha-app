@@ -5,9 +5,9 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 
 import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
-import 'features/sebha/presentation/screens/sebha_screen.dart';
+import 'features/sections/presentation/screens/sections_screen.dart';
 
-/// The app itself: one screen, Arabic, right to left.
+/// The app itself: the sections, Arabic, right to left.
 class SebhaApp extends StatelessWidget {
   const SebhaApp({super.key});
 
@@ -28,7 +28,7 @@ class SebhaApp extends StatelessWidget {
         textDirection: TextDirection.rtl,
         child: child ?? const SizedBox.shrink(),
       ),
-      home: const SebhaScreen(),
+      home: const SectionsScreen(),
     );
   }
 }

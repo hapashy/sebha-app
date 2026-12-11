@@ -1,3 +1,4 @@
+import 'package:sebha/features/sections/domain/entities/session_progress.dart';
 import 'package:sebha/features/sebha/data/repositories/dhikr_repository_impl.dart';
 import 'package:sebha/features/sebha/domain/entities/dhikr.dart';
 import 'package:sebha/features/sebha/domain/entities/dhikr_entry.dart';
@@ -57,6 +58,7 @@ SebhaState stateWith({
   Map<String, int> counts = const <String, int>{},
   bool muted = false,
   SebhaLibrary? library,
+  Map<String, SessionProgress> sessions = const <String, SessionProgress>{},
 }) =>
     SebhaState(
       library: library ?? shippedLibrary(count: count),
@@ -64,4 +66,5 @@ SebhaState stateWith({
       counts: counts,
       muted: muted,
       openCounting: openCounting,
+      sessions: sessions,
     );

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sebha/core/storage/key_value_store.dart';
 import 'package:sebha/features/sebha/data/datasources/sebha_local_datasource.dart';
+import 'package:sebha/features/sections/domain/entities/session_progress.dart';
 import 'package:sebha/features/sebha/data/repositories/dhikr_repository_impl.dart';
 import 'package:sebha/features/sebha/data/repositories/sebha_repository_impl.dart';
 import 'package:sebha/features/sebha/domain/entities/sebha_library.dart';
@@ -299,6 +300,54 @@ void main() {
 
       expect(await store.readString('sebha.muted'), '0');
       expect((await repository.load()).muted, isFalse);
+    });
+
+    test('section progress is written and read back', () async {
+      final SebhaState saved = shipped().copyWith(
+        sessions: <String, SessionProgress>{
+          'morning': const SessionProgress(
+            categoryId: 'morning',
+            index: 4,
+            count: 2,
+          ),
+        },
+      );
+
+      await repository.save(saved);
+
+      final Map<String, Object?> json = await storedJson();
+      expect(json['sessions'], <String, Object?>{
+        'morning': <String, Object?>{'index': 4, 'count': 2},
+      });
+
+      final SebhaState loaded = await repository.load();
+      expect(loaded.sessions['morning']!.index, 4);
+      expect(loaded.sessions['morning']!.count, 2);
+      expect(loaded, saved);
+    });
+
+    test('a record with no sessions starts every section at its first item',
+        () async {
+      await store.writeString(
+        'sebha.v1',
+        '{"dhikr":"tasbih","target":33,"counts":{"tasbih":4}}',
+      );
+
+      expect((await repository.load()).sessions, isEmpty);
+    });
+
+    test('a session entry that is not usable is dropped', () async {
+      await store.writeString(
+        'sebha.v1',
+        '{"dhikr":"tasbih","target":33,"counts":{},"sessions":{'
+        '"morning":{"index":3,"count":1},"evening":{"count":2},'
+        '"tasbih":"nope"}}',
+      );
+
+      final SebhaState loaded = await repository.load();
+
+      expect(loaded.sessions.keys, <String>['morning']);
+      expect(loaded.sessions['morning']!.index, 3);
     });
 
     test('a round trip keeps the owner’s order', () async {

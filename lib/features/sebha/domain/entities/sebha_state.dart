@@ -1,3 +1,5 @@
+import 'package:sebha/features/sections/domain/entities/session_progress.dart';
+
 import 'dhikr.dart';
 import 'sebha_library.dart';
 import 'sebha_target.dart';
@@ -8,6 +10,11 @@ import 'sebha_target.dart';
 /// progress. The list of adhkar and each dhikr's own target live in [library];
 /// counting openly is a choice made for the session, so it lives here and is
 /// never written into a dhikr's count.
+///
+/// [sessions] is how far the owner has got through each adhkar section. It sits
+/// in the same record as the counter because both builds read one record and
+/// there is one write path, so a tap on the counter can never drop the section
+/// progress and the other way round.
 class SebhaState {
   const SebhaState({
     required this.library,
@@ -15,6 +22,7 @@ class SebhaState {
     required this.counts,
     required this.muted,
     this.openCounting = false,
+    this.sessions = const <String, SessionProgress>{},
   });
 
   /// A fresh state over the shipped list, on its first dhikr.
@@ -41,6 +49,9 @@ class SebhaState {
 
   /// The session is counting openly rather than towards the dhikr's count.
   final bool openCounting;
+
+  /// How far each adhkar section has been read, keyed by the section's id.
+  final Map<String, SessionProgress> sessions;
 
   /// The count the dhikr on screen is counted to right now.
   SebhaTarget get target => openCounting
@@ -77,6 +88,7 @@ class SebhaState {
     Map<String, int>? counts,
     bool? muted,
     bool? openCounting,
+    Map<String, SessionProgress>? sessions,
   }) =>
       SebhaState(
         library: library ?? this.library,
@@ -84,6 +96,7 @@ class SebhaState {
         counts: counts ?? this.counts,
         muted: muted ?? this.muted,
         openCounting: openCounting ?? this.openCounting,
+        sessions: sessions ?? this.sessions,
       );
 
   @override
@@ -93,21 +106,44 @@ class SebhaState {
       other.library == library &&
       other.muted == muted &&
       other.openCounting == openCounting &&
-      _sameCounts(other.counts, counts);
+      _sameCounts(other.counts, counts) &&
+      _sameSessions(other.sessions, sessions);
 
   @override
-  int get hashCode =>
-      Object.hash(dhikrId, library, muted, openCounting, _countsHash(counts));
+  int get hashCode => Object.hash(
+        dhikrId,
+        library,
+        muted,
+        openCounting,
+        _countsHash(counts),
+        Object.hashAllUnordered(
+          sessions.entries.map(
+            (MapEntry<String, SessionProgress> entry) =>
+                Object.hash(entry.key, entry.value),
+          ),
+        ),
+      );
 
   @override
   String toString() =>
       'SebhaState(dhikr: $dhikrId, target: ${target.storageValue}, '
       'open: $openCounting, library: ${library.ids}, counts: $counts, '
-      'muted: $muted)';
+      'sessions: $sessions, muted: $muted)';
 
   static bool _sameCounts(Map<String, int> a, Map<String, int> b) {
     if (a.length != b.length) return false;
     for (final MapEntry<String, int> entry in a.entries) {
+      if (b[entry.key] != entry.value) return false;
+    }
+    return true;
+  }
+
+  static bool _sameSessions(
+    Map<String, SessionProgress> a,
+    Map<String, SessionProgress> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (final MapEntry<String, SessionProgress> entry in a.entries) {
       if (b[entry.key] != entry.value) return false;
     }
     return true;

@@ -13,6 +13,9 @@ import 'features/sebha/domain/repositories/dhikr_repository.dart';
 import 'features/sebha/domain/repositories/sebha_repository.dart';
 import 'features/sebha/domain/usecases/load_sebha_state.dart';
 import 'features/sebha/presentation/providers/sebha_providers.dart';
+import 'features/sections/data/repositories/adhkar_content_repository_impl.dart';
+import 'features/sections/domain/entities/adhkar_category.dart';
+import 'features/sections/presentation/providers/sections_providers.dart';
 
 /// The composition root: the only place that knows which implementation goes
 /// behind each port. Everything below it takes its dependencies from a
@@ -39,8 +42,11 @@ Future<void> main() async {
     dhikrs,
   );
 
-  // Read before the first frame, so the app opens on the count the owner left.
+  // Read before the first frame, so the app opens on the count the owner left
+  // and on its sections rather than on a spinner.
   final SebhaState initialState = await LoadSebhaState(sebha)();
+  final List<AdhkarCategory> categories =
+      await AdhkarContentRepositoryImpl().categories();
 
   runApp(
     ProviderScope(
@@ -49,6 +55,8 @@ Future<void> main() async {
         dhikrRepositoryProvider.overrideWithValue(dhikrs),
         sebhaRepositoryProvider.overrideWithValue(sebha),
         initialStateProvider.overrideWithValue(initialState),
+        adhkarCategoriesProvider
+            .overrideWith((Ref ref) => categories),
       ],
       child: const SebhaApp(),
     ),

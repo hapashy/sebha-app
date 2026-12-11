@@ -25,8 +25,19 @@ class _StrandViewState extends State<StrandView>
     duration: const Duration(milliseconds: 2600),
   );
 
-  late StrandLayout _layout = computeStrandLayout(widget.beadCount);
-  late int _builtFor = widget.beadCount;
+  // Both are set in initState rather than lazily: a `late` initializer would be
+  // read for the first time inside didUpdateWidget, where it would already see
+  // the new count and miss the change, leaving the stones drawn on the old
+  // layout.
+  late StrandLayout _layout;
+  late int _builtFor;
+
+  @override
+  void initState() {
+    super.initState();
+    _builtFor = widget.beadCount;
+    _layout = computeStrandLayout(_builtFor);
+  }
 
   @override
   void didChangeDependencies() {

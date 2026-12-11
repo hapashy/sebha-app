@@ -52,6 +52,36 @@ abstract final class AppStrings {
 
   static String countOf(String label) => 'العدد $label';
 
+  // Sections.
+  static const String sectionsTitle = 'الأذكار';
+  static const String sectionsTagline = 'صباحك ومساؤك وسبحتك';
+  static const String sectionsFooter =
+      'النصوص من «حصن المسلم» — د. سعيد بن علي بن وهف القحطاني';
+  static const String openSection = 'افتح';
+  static const String sectionTasbih = 'تسبيح';
+  static const String sectionTasbihNote = 'العدّاد المفتوح';
+  static const String sectionUnavailable = 'النص لسه بيتأكد';
+  static const String sectionUnavailableNote =
+      'ما ينفعش نعرض نص ديني قبل ما نتأكد منه من نسخة منشورة';
+  static const String sessionTapHint = 'اضغط في أي مكان';
+  static const String itemDoneNext = 'تمّت · اللي بعده';
+  static const String sessionDone = 'خلصت الأذكار';
+  static const String startOver = 'ابدأ من جديد';
+  static const String previousItem = 'السابق';
+  static const String nextItem = 'التالي';
+  static const String resetSession = 'ابدأ القسم من الأول';
+  static const String sessionFinished = 'تمّ القسم';
+  static const String openCounter = 'افتح العدّاد';
+  static const String loading = 'لحظة…';
+  static const String sectionMorning = 'أذكار الصباح';
+  static const String sectionEvening = 'أذكار المساء';
+
+  static String adhkarCount(int count) => '$count أذكار';
+
+  static String sectionProgress(int done, int total) => '$done من $total';
+  static String itemPosition(int position, int total) => '$position / $total';
+  static String sessionDoneBody(String name) => 'خلّصت $name كلها.';
+
   // Toast lines.
   static const String alreadyZero = 'العداد صفر بالفعل';
   static const String cleared = 'تم التصفير';

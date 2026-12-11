@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sebha/core/storage/key_value_store.dart';
 import 'package:sebha/features/sebha/presentation/screens/sebha_screen.dart';
-import 'package:sebha/features/sebha/presentation/widgets/app_icons.dart';
 
 import 'pump_app.dart';
 
@@ -19,6 +18,7 @@ void main() {
     await pumpSebhaApp(tester, stored: <String, String>{
       'sebha.v1': '{"dhikr":"tasbih","target":33,"counts":{"tasbih":8}}',
     });
+    await openTasbih(tester);
 
     expect(find.text('8'), findsOneWidget);
     expect(find.text('/ 33'), findsOneWidget);
@@ -30,6 +30,7 @@ void main() {
   testWidgets('a tap counts one bead and writes it down',
       (WidgetTester tester) async {
     final InMemoryKeyValueStore store = await pumpSebhaApp(tester);
+    await openTasbih(tester);
 
     await tapStage(tester);
 
@@ -39,6 +40,7 @@ void main() {
 
   testWidgets('the number follows every tap', (WidgetTester tester) async {
     await pumpSebhaApp(tester);
+    await openTasbih(tester);
 
     await tapStage(tester, times: 3);
 
@@ -49,6 +51,7 @@ void main() {
   testWidgets('reaching 33 closes the round and a new round starts at zero',
       (WidgetTester tester) async {
     await pumpSebhaApp(tester);
+    await openTasbih(tester);
 
     await tapStage(tester, times: 33);
     await tester.pump(const Duration(milliseconds: 400));
@@ -67,6 +70,7 @@ void main() {
 
   testWidgets('«استمر» keeps the finished count', (WidgetTester tester) async {
     await pumpSebhaApp(tester);
+    await openTasbih(tester);
 
     await tapStage(tester, times: 33);
     await tester.pump(const Duration(milliseconds: 400));
@@ -82,6 +86,7 @@ void main() {
   testWidgets('the chips switch target, and a running count restarts',
       (WidgetTester tester) async {
     await pumpSebhaApp(tester);
+    await openTasbih(tester);
     await tapStage(tester, times: 5);
 
     await tester.tap(find.text('99'));
@@ -95,6 +100,7 @@ void main() {
   testWidgets('open counting shows the infinity target',
       (WidgetTester tester) async {
     await pumpSebhaApp(tester);
+    await openTasbih(tester);
 
     await tester.tap(find.text('∞'));
     await tester.pumpAndSettle();
@@ -107,9 +113,10 @@ void main() {
   testWidgets('the picker switches dhikr and keeps each count',
       (WidgetTester tester) async {
     await pumpSebhaApp(tester);
+    await openTasbih(tester);
     await tapStage(tester, times: 4);
 
-    await tester.tap(find.byType(IconTile).at(2));
+    await tester.tap(pickerButton());
     await tester.pumpAndSettle();
 
     expect(find.text('الذكر'), findsOneWidget);
@@ -123,7 +130,7 @@ void main() {
     expect(find.text('الْحَمْدُ لِلَّهِ'), findsOneWidget);
 
     // Back to the first dhikr: its count is still there.
-    await tester.tap(find.byType(IconTile).at(2));
+    await tester.tap(pickerButton());
     await tester.pumpAndSettle();
     await tester.tap(find.text('سُبْحَانَ اللَّهِ').last);
     await tester.pumpAndSettle();
@@ -133,14 +140,15 @@ void main() {
 
   testWidgets('muting is remembered', (WidgetTester tester) async {
     final InMemoryKeyValueStore store = await pumpSebhaApp(tester);
+    await openTasbih(tester);
 
-    await tester.tap(find.byType(IconTile).at(1));
+    await tester.tap(muteButton());
     await tester.pumpAndSettle();
 
     expect(find.text('الصوت مكتوم'), findsOneWidget);
     expect(await store.readString('sebha.muted'), '1');
 
-    await tester.tap(find.byType(IconTile).at(1));
+    await tester.tap(unmuteButton());
     await tester.pumpAndSettle();
 
     expect(find.text('الصوت مفعّل'), findsOneWidget);
@@ -149,9 +157,10 @@ void main() {
 
   testWidgets('resetting offers a way back', (WidgetTester tester) async {
     await pumpSebhaApp(tester);
+    await openTasbih(tester);
     await tapStage(tester, times: 5);
 
-    await tester.tap(find.byType(IconTile).first);
+    await tester.tap(resetButton());
     await tester.pumpAndSettle();
 
     expect(find.text('0'), findsOneWidget);
@@ -166,8 +175,9 @@ void main() {
 
   testWidgets('resetting a zero counter says so', (WidgetTester tester) async {
     await pumpSebhaApp(tester);
+    await openTasbih(tester);
 
-    await tester.tap(find.byType(IconTile).first);
+    await tester.tap(resetButton());
     await tester.pumpAndSettle();
 
     expect(find.text('العداد صفر بالفعل'), findsOneWidget);
@@ -176,9 +186,11 @@ void main() {
 
   testWidgets('the count survives a restart', (WidgetTester tester) async {
     final InMemoryKeyValueStore store = await pumpSebhaApp(tester);
+    await openTasbih(tester);
     await tapStage(tester, times: 3);
 
     await pumpSebhaApp(tester, store: store);
+    await openTasbih(tester);
 
     expect(find.text('3'), findsOneWidget);
   });
@@ -193,6 +205,7 @@ void main() {
             '{"dhikr":"subhan","target":99,"counts":{"subhan":41}}',
       },
     );
+    await openTasbih(tester);
 
     expect(tester.takeException(), isNull);
     expect(find.text('41'), findsOneWidget);

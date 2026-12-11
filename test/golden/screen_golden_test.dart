@@ -12,7 +12,10 @@ import 'package:sebha/features/sebha/domain/entities/sebha_library.dart';
 import 'package:sebha/features/sebha/domain/entities/sebha_state.dart';
 import 'package:sebha/features/sebha/presentation/screens/adhkar_manager_screen.dart';
 import 'package:sebha/features/sebha/presentation/screens/sebha_screen.dart';
-import 'package:sebha/features/sebha/presentation/widgets/app_icons.dart';
+import 'package:sebha/features/sections/data/repositories/adhkar_content_repository_impl.dart';
+import 'package:sebha/features/sections/domain/entities/adhkar_category.dart';
+import 'package:sebha/features/sections/presentation/screens/category_screen.dart';
+import 'package:sebha/features/sections/presentation/screens/sections_screen.dart';
 
 import '../widget/pump_app.dart';
 
@@ -75,14 +78,25 @@ Future<void> _openManager(WidgetTester tester, Size size) async {
     size: size,
     stored: <String, String>{'sebha.v1': _eightAdhkar()},
   );
-  await tester.tap(find.byType(IconTile).at(2));
+  await openTasbih(tester);
+  await tester.tap(pickerButton());
   await tester.pumpAndSettle();
   await tester.tap(find.text('تخصيص الأذكار'));
   await tester.pumpAndSettle();
 }
 
+/// The real sections, so a screenshot shows the text the app ships.
+List<AdhkarCategory>? _categories;
+
+Future<void> _loadSections() async {
+  _categories = await AdhkarContentRepositoryImpl().categories();
+}
+
 void main() {
-  setUpAll(_loadFonts);
+  setUpAll(() async {
+    await _loadFonts();
+    await _loadSections();
+  });
 
   testWidgets(
     '390 wide, 33 stones, eight counted',
@@ -94,6 +108,7 @@ void main() {
           'sebha.v1': '{"dhikr":"tasbih","target":33,"counts":{"tasbih":8}}',
         },
       );
+      await openTasbih(tester);
       await expectLater(
         find.byType(SebhaScreen),
         matchesGoldenFile('goldens/sebha-390-33.png'),
@@ -112,6 +127,7 @@ void main() {
           'sebha.v1': '{"dhikr":"tahlil","target":99,"counts":{"tahlil":41}}',
         },
       );
+      await openTasbih(tester);
       await expectLater(
         find.byType(SebhaScreen),
         matchesGoldenFile('goldens/sebha-390-99.png'),
@@ -130,6 +146,7 @@ void main() {
           'sebha.v1': '{"dhikr":"tasbih","target":33,"counts":{"tasbih":8}}',
         },
       );
+      await openTasbih(tester);
       await expectLater(
         find.byType(SebhaScreen),
         matchesGoldenFile('goldens/sebha-360-33.png'),
@@ -148,6 +165,7 @@ void main() {
           'sebha.v1': '{"dhikr":"tahlil","target":99,"counts":{"tahlil":41}}',
         },
       );
+      await openTasbih(tester);
       await expectLater(
         find.byType(SebhaScreen),
         matchesGoldenFile('goldens/sebha-360-99.png'),
@@ -160,7 +178,8 @@ void main() {
     'the picker, open',
     (WidgetTester tester) async {
       await pumpSebhaApp(tester, size: const Size(390, 844));
-      await tester.tap(find.byType(IconTile).at(2));
+      await openTasbih(tester);
+      await tester.tap(pickerButton());
       await tester.pumpAndSettle();
       await expectLater(
         find.byType(SebhaScreen),
@@ -181,12 +200,131 @@ void main() {
               '{"dhikr":"salawat","target":33,"counts":{"salawat":32}}',
         },
       );
+      await openTasbih(tester);
       await tester.tap(find.byType(SebhaScreen));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
       await expectLater(
         find.byType(SebhaScreen),
         matchesGoldenFile('goldens/sebha-completion.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  // What the app opens on, and a section being read.
+
+  testWidgets(
+    'the sections at 390',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(390, 844),
+        categories: _categories,
+      );
+      await expectLater(
+        find.byType(SectionsScreen),
+        matchesGoldenFile('goldens/sebha-sections-390.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the sections at 360',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(360, 780),
+        categories: _categories,
+      );
+      await expectLater(
+        find.byType(SectionsScreen),
+        matchesGoldenFile('goldens/sebha-sections-360.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the morning section at 390, first item',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(390, 844),
+        categories: _categories,
+      );
+      await tester.tap(find.text('أذكار الصباح'));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(CategoryScreen),
+        matchesGoldenFile('goldens/sebha-morning-390.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the morning section at 390, the seven-times item part counted',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(390, 844),
+        categories: _categories,
+        stored: <String, String>{
+          'sebha.v1': '{"dhikr":"tasbih","target":33,"counts":{},'
+              '"sessions":{"morning":{"index":8,"count":2}}}',
+        },
+      );
+      await tester.tap(find.text('أذكار الصباح'));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(CategoryScreen),
+        matchesGoldenFile('goldens/sebha-morning-item9-390.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the morning section at 360, the hundred-times item',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(360, 780),
+        categories: _categories,
+        stored: <String, String>{
+          'sebha.v1': '{"dhikr":"tasbih","target":33,"counts":{},'
+              '"sessions":{"morning":{"index":16,"count":41}}}',
+        },
+      );
+      await tester.tap(find.text('أذكار الصباح'));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(CategoryScreen),
+        matchesGoldenFile('goldens/sebha-morning-360.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'a finished section',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(390, 844),
+        categories: _categories,
+        stored: <String, String>{
+          'sebha.v1': '{"dhikr":"tasbih","target":33,"counts":{},'
+              '"sessions":{"morning":{"index":24,"count":0}}}',
+        },
+      );
+      await tester.tap(find.text('أذكار الصباح'));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(CategoryScreen),
+        matchesGoldenFile('goldens/sebha-morning-done-390.png'),
       );
     },
     skip: !_enabled,

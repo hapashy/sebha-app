@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/constants/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../controller/sebha_controller.dart';
 import '../controller/sebha_ui_state.dart';
 import '../providers/sebha_providers.dart';
 import '../strand/strand_view.dart';
 import '../widgets/app_backdrop.dart';
+import '../widgets/app_icons.dart';
 import '../widgets/completion_card.dart';
 import '../widgets/counter_display.dart';
 import '../widgets/dhikr_sheet.dart';
@@ -60,6 +63,10 @@ class _SebhaScreenState extends ConsumerState<SebhaScreen> {
                 ),
                 child: Column(
                   children: <Widget>[
+                    _Breadcrumb(
+                      onTap: () => Navigator.of(context).maybePop(),
+                    ),
+                    const SizedBox(height: 2),
                     SebhaTopBar(
                       dhikrName: ui.dhikr.name,
                       dhikrSource: ui.dhikr.source,
@@ -104,6 +111,43 @@ class _SebhaScreenState extends ConsumerState<SebhaScreen> {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The way back to the sections, above the counter's own bar so the bar keeps
+/// the web app's layout.
+class _Breadcrumb extends StatelessWidget {
+  const _Breadcrumb({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const BackIcon(color: Color(0x8AF7F0E4), size: 15),
+              const SizedBox(width: 4),
+              Text(
+                AppStrings.sectionsTitle,
+                style: const TextStyle(
+                  fontFamily: AppFonts.cairo,
+                  fontSize: 11.5,
+                  color: Color(0x8AF7F0E4),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
