@@ -309,6 +309,28 @@ void main() {
   );
 
   testWidgets(
+    'the evening section at 390, its own wording',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(390, 844),
+        categories: _categories,
+        stored: <String, String>{
+          'sebha.v1': '{"dhikr":"tasbih","target":33,"counts":{},'
+              '"sessions":{"evening":{"index":6,"count":0}}}',
+        },
+      );
+      await tester.tap(find.text('أذكار المساء'));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(CategoryScreen),
+        matchesGoldenFile('goldens/sebha-evening-390.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
     'a finished section',
     (WidgetTester tester) async {
       await pumpSebhaApp(
