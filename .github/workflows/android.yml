@@ -4,6 +4,9 @@ name: Android APK
 # enough for a release build: the Gradle daemon gets killed partway through.
 # A GitHub runner has the room, so the installable APK is built here.
 
+permissions:
+  contents: write
+
 on:
   push:
     tags:
