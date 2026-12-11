@@ -1,0 +1,270 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sebha/features/sebha/data/models/sebha_snapshot_model.dart';
+import 'package:sebha/features/sebha/data/repositories/dhikr_repository_impl.dart';
+import 'package:sebha/features/sebha/domain/entities/dhikr.dart';
+import 'package:sebha/features/sebha/domain/entities/dhikr_entry.dart';
+import 'package:sebha/features/sebha/domain/entities/sebha_library.dart';
+import 'package:sebha/features/sebha/domain/entities/sebha_state.dart';
+import 'package:sebha/features/sebha/presentation/screens/adhkar_manager_screen.dart';
+import 'package:sebha/features/sebha/presentation/screens/sebha_screen.dart';
+import 'package:sebha/features/sebha/presentation/widgets/app_icons.dart';
+
+import '../widget/pump_app.dart';
+
+/// Renders the screen to PNG so the strand and the settings screen can be
+/// looked at, not just tested.
+///
+/// Skipped in a normal run, because a golden is a picture of one machine's
+/// rasteriser. Generate or refresh them with:
+///
+///     SEBHA_GOLDENS=1 flutter test --update-goldens test/golden
+final bool _enabled = Platform.environment['SEBHA_GOLDENS'] == '1';
+
+Future<void> _loadFonts() async {
+  final FontLoader cairo = FontLoader('Cairo');
+  for (final String weight in <String>[
+    'Cairo-Light',
+    'Cairo-Regular',
+    'Cairo-Medium',
+    'Cairo-SemiBold',
+    'Cairo-Bold',
+  ]) {
+    cairo.addFont(rootBundle.load('assets/fonts/$weight.ttf'));
+  }
+  await cairo.load();
+
+  final FontLoader amiri = FontLoader('Amiri')
+    ..addFont(rootBundle.load('assets/fonts/Amiri-Regular.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/Amiri-Bold.ttf'));
+  await amiri.load();
+}
+
+/// A record with the seven shipped adhkar and one of his own at the end, so a
+/// screenshot shows the list full and scrolled.
+String _eightAdhkar() {
+  final DhikrRepositoryImpl dhikrs = DhikrRepositoryImpl();
+  final SebhaLibrary library = SebhaLibrary.fromCatalog(dhikrs.all).add(
+    DhikrEntry(
+      dhikr: const Dhikr(
+        id: 'custom-1',
+        name: 'حولقة',
+        text: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
+        unit: 'حولقة',
+        isCustom: true,
+      ),
+      count: 7,
+    ),
+  );
+  final SebhaState state = SebhaState(
+    library: library,
+    dhikrId: 'tasbih',
+    counts: const <String, int>{'tasbih': 8, 'custom-1': 3},
+    muted: false,
+  );
+  return jsonEncode(SebhaSnapshotModel.fromState(state).toJson());
+}
+
+Future<void> _openManager(WidgetTester tester, Size size) async {
+  await pumpSebhaApp(
+    tester,
+    size: size,
+    stored: <String, String>{'sebha.v1': _eightAdhkar()},
+  );
+  await tester.tap(find.byType(IconTile).at(2));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('تخصيص الأذكار'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(_loadFonts);
+
+  testWidgets(
+    '390 wide, 33 stones, eight counted',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(390, 844),
+        stored: <String, String>{
+          'sebha.v1': '{"dhikr":"tasbih","target":33,"counts":{"tasbih":8}}',
+        },
+      );
+      await expectLater(
+        find.byType(SebhaScreen),
+        matchesGoldenFile('goldens/sebha-390-33.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    '390 wide, 99 stones, forty one counted',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(390, 844),
+        stored: <String, String>{
+          'sebha.v1': '{"dhikr":"tahlil","target":99,"counts":{"tahlil":41}}',
+        },
+      );
+      await expectLater(
+        find.byType(SebhaScreen),
+        matchesGoldenFile('goldens/sebha-390-99.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    '360 wide, 33 stones, eight counted',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(360, 780),
+        stored: <String, String>{
+          'sebha.v1': '{"dhikr":"tasbih","target":33,"counts":{"tasbih":8}}',
+        },
+      );
+      await expectLater(
+        find.byType(SebhaScreen),
+        matchesGoldenFile('goldens/sebha-360-33.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    '360 wide, 99 stones, forty one counted',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(360, 780),
+        stored: <String, String>{
+          'sebha.v1': '{"dhikr":"tahlil","target":99,"counts":{"tahlil":41}}',
+        },
+      );
+      await expectLater(
+        find.byType(SebhaScreen),
+        matchesGoldenFile('goldens/sebha-360-99.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the picker, open',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(tester, size: const Size(390, 844));
+      await tester.tap(find.byType(IconTile).at(2));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(SebhaScreen),
+        matchesGoldenFile('goldens/sebha-picker.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the completion card',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(390, 844),
+        stored: <String, String>{
+          'sebha.v1':
+              '{"dhikr":"salawat","target":33,"counts":{"salawat":32}}',
+        },
+      );
+      await tester.tap(find.byType(SebhaScreen));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(SebhaScreen),
+        matchesGoldenFile('goldens/sebha-completion.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  // The settings screen, at both widths, at the top of the list and scrolled to
+  // the end, with eight adhkar so the list fills the space it is given.
+
+  testWidgets(
+    'the list settings at 390, eight adhkar, top of the list',
+    (WidgetTester tester) async {
+      await _openManager(tester, const Size(390, 844));
+      await expectLater(
+        find.byType(AdhkarManagerScreen),
+        matchesGoldenFile('goldens/sebha-manager-390.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the list settings at 390, scrolled to the last row',
+    (WidgetTester tester) async {
+      await _openManager(tester, const Size(390, 844));
+      await tester.drag(
+        find.byType(ReorderableListView),
+        const Offset(0, -600),
+      );
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(AdhkarManagerScreen),
+        matchesGoldenFile('goldens/sebha-manager-390-bottom.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the list settings at 360, eight adhkar, top of the list',
+    (WidgetTester tester) async {
+      await _openManager(tester, const Size(360, 780));
+      await expectLater(
+        find.byType(AdhkarManagerScreen),
+        matchesGoldenFile('goldens/sebha-manager-360.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the list settings at 360, scrolled to the last row',
+    (WidgetTester tester) async {
+      await _openManager(tester, const Size(360, 780));
+      await tester.drag(
+        find.byType(ReorderableListView),
+        const Offset(0, -600),
+      );
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(AdhkarManagerScreen),
+        matchesGoldenFile('goldens/sebha-manager-360-bottom.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the add form',
+    (WidgetTester tester) async {
+      await _openManager(tester, const Size(390, 844));
+      await tester.tap(find.text('إضافة ذكر'));
+      await tester.pumpAndSettle();
+      // The form is its own route, so the whole app is what gets rendered.
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/sebha-add-form.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+}

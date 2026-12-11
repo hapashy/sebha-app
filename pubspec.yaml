@@ -1,0 +1,56 @@
+name: sebha
+description: "سبحة — عدّاد الذكر: سبحة رقمية بصوت صاحبها، مكتوبة بـ Flutter على Clean Architecture."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  # Material widgets and theme, the package this Flutter version ships them in.
+  material_ui: ^1.1.0
+  # The Cupertino localizations MaterialApp looks for, from the package that
+  # now ships them.
+  cupertino_ui: ^1.1.8
+  # State management (the owner asked for Riverpod).
+  flutter_riverpod: ^3.5.0
+  # Persistence: the count, the selected dhikr and the mute switch survive restarts.
+  shared_preferences: ^2.5.6
+  # Playback of the owner's own recordings. No TTS anywhere in this app.
+  audioplayers: ^6.8.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  # Icons are drawn with CustomPainter, so the Material icon font is not bundled.
+  uses-material-design: false
+
+  assets:
+    - assets/audio/
+    - assets/adhkar/
+
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Cairo-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Cairo-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Cairo-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Cairo-Bold.ttf
+          weight: 700
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Amiri-Bold.ttf
+          weight: 700
