@@ -150,3 +150,6 @@ Finder muteButton() => tileWith(AppStrings.mute);
 Finder unmuteButton() => tileWith(AppStrings.unmute);
 Finder pickerButton() => tileWith(AppStrings.changeDhikr);
 Finder backButton() => tileWith(AppStrings.back);
+
+/// The labelled way back to the list of adhkar, on a section or on the counter.
+Finder backToSections() => find.text(AppStrings.sectionsTitle);

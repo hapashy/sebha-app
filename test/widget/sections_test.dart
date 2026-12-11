@@ -65,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('1 / 2'));
     await tester.pumpAndSettle();
-    await tester.tap(backButton());
+    await tester.tap(backToSections());
     await tester.pumpAndSettle();
 
     expect(find.text('1 من 2'), findsOneWidget);
@@ -75,6 +75,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2 / 2'), findsOneWidget);
+  });
+
+  testWidgets('the system back and the labelled control go the same way',
+      (WidgetTester tester) async {
+    await pumpSebhaApp(tester);
+
+    await tester.tap(find.text('أذكار الصباح'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 2'), findsOneWidget);
+
+    // The labelled control, one tap.
+    await tester.tap(backToSections());
+    await tester.pumpAndSettle();
+    expect(find.text('0 من 2'), findsOneWidget);
+
+    // And the system's back gesture from the same screen.
+    await tester.tap(find.text('أذكار الصباح'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('0 من 2'), findsOneWidget);
   });
 
   testWidgets('a finished section offers to start over',

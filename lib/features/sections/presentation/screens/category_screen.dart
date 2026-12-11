@@ -12,6 +12,7 @@ import '../../../sebha/presentation/strand/strand_view.dart';
 import '../../../sebha/presentation/widgets/app_backdrop.dart';
 import '../../../sebha/presentation/widgets/app_buttons.dart';
 import '../../../sebha/presentation/widgets/app_icons.dart';
+import '../../../sebha/presentation/widgets/back_to_sections.dart';
 import '../../../sebha/presentation/widgets/hint_line.dart';
 import '../../../sebha/presentation/widgets/stage_metrics.dart';
 import '../../domain/entities/adhkar_category.dart';
@@ -176,11 +177,7 @@ class _SessionTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: <Widget>[
-        IconTile(
-          semanticLabel: AppStrings.back,
-          onTap: onBack,
-          child: const BackIcon(color: Color(0xD1F7F0E4)),
-        ),
+        BackToSections(onTap: onBack),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
