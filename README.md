@@ -38,7 +38,7 @@ flutter test      # اختبارات الـ domain والـ data والواجه�
 SEBHA_GOLDENS=1 flutter test --update-goldens test/golden
 ```
 
-الصور بتتكتب في `test/golden/goldens/`.
+الصور بتتكتب في `test/golden/goldens/`، واللي بيتنشر في `docs/screenshots/` بيتنسخ منهم.
 
 ---
 
@@ -275,4 +275,4 @@ flutter run
 
 **The APK** is built by `.github/workflows/android.yml` on a `v*` tag, because the machine this was written on cannot finish a release build. The workflow needs `permissions: contents: write` to attach the APK to the release.
 
-**Screenshots** are in `docs/screenshots/`.
+**Screenshots** are in `docs/screenshots/`, rendered from the golden tests: `sections.png`, `morning.png`, `evening.png`, `reminders.png`, `counter-33.png`, `counter-99.png`, `dhikr-picker.png`, `adhkar-list.png`, `add-dhikr.png`, `completion.png`.
