@@ -6,7 +6,10 @@ plugins {
 
 android {
     namespace = "site.habashy.sebha"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications and androidx.core 1.19 need API 37; Flutter's
+    // own default is 36, so the app compiles against 37 and still targets the
+    // Flutter default.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
