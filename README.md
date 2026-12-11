@@ -1,6 +1,6 @@
 # سبحة — تطبيق Flutter
 
-عدّاد الذكر بصوت صاحبه، مكتوب بـ Flutter و Dart على **Clean Architecture**، ونفس شكل السبحة والصوت اللي في نسخة الويب (`hapashy/sebha`).
+تطبيق أذكار وعدّاد تسبيح، مكتوب بـ Flutter و Dart على **Clean Architecture**، بنفس شكل السبحة والصوت اللي في نسخة الويب (`hapashy/sebha`). التطبيق بيفتح على أقسام: أذكار الصباح، أذكار المساء، وتسبيح اللي هو العدّاد.
 
 كل صوت في التطبيق مقطوع من تسجيل واحد بصوت صاحب التطبيق. لا يوجد أي تحويل نص إلى كلام (TTS) في المشروع.
 
@@ -23,6 +23,8 @@ flutter build appbundle --release  # Android (Google Play)
 flutter build ios --release        # iOS (يحتاج Xcode على macOS)
 ```
 
+الـ APK اللي بيتنشر بيتعمله build على GitHub Actions (`.github/workflows/android.yml`) على تاج `v*`، لأن الجهاز اللي المشروع اتكتب عليه ما يكفيش لـ release build. الـ workflow بيشغّل `flutter analyze` و`flutter test` قبل الـ build، وبيرفع الـ APK كـ artifact، وبيحطه على الـ release لو كان تاج. الـ workflow محتاج `permissions: contents: write` عشان يقدر يحط الـ APK على الـ release.
+
 ### الفحص والاختبارات
 
 ```bash
@@ -42,6 +44,8 @@ SEBHA_GOLDENS=1 flutter test --update-goldens test/golden
 
 ## ما يفعله التطبيق
 
+- **أقسام**: «أذكار الصباح» و«أذكار المساء» (٢٤ و٢٨ بندًا من «حصن المسلم»)، وكل بند بيتعدّ بعدده المكتوب، ولما يخلص القسم بيمشي للي بعده لوحده. مكانك في كل قسم بيتحفظ، و«السابق» و«التالي» بيتنقلوا من غير عدّ.
+- **تذكيرات**: تذكير الصباح وتذكير المساء، كل واحد بوقته وبالقسم اللي يفتحه، وبيتطلب إذن الإشعارات من الجهاز.
 - **33 و 99 و 100 ومفتوح**: نفس أهداف الويب، والتبديل لهدف جديد والعدّاد شغّال يبدأ الذكر من جديد (وزي الويب فيه «تراجع»).
 - **ضغطة = خرزة**: كل ضغطة تزيد العداد، تهزّ الجهاز هزة خفيفة، وتشغّل تسجيل الذكر بصوت صاحبه.
 - **الخرز**: ثمانية أحجار بدرجات دافئة غامقة، والحجر اللي بيتعدّ دهب دايمًا، والخيط دهب لحد ما وصلت. الخرز مرسوم بـ `CustomPainter` مش بأي ويدجت جاهزة.
@@ -68,6 +72,19 @@ lib/
 │   ├── storage/key_value_store.dart  منفذ التخزين + نسخة SharedPreferences ونسخة في الذاكرة
 │   ├── audio/dhikr_audio.dart        تشغيل التسجيلات (audioplayers) + نسخة صامتة للاختبارات
 │   └── haptics/haptics.dart          الهزّات + نسخة بدون هزّ للاختبارات
+│
+├── features/sections/          أقسام الأذكار: قراءة الملفات وعدّ كل بند
+│   ├── domain/                 adhkar_item (بند بعدده ومرجعه)، adhkar_category،
+│   │                           session_progress (مكانك في القسم)، والـ usecases:
+│   │                           tap_session، move_session، reset_session
+│   ├── data/                   قراءة `assets/adhkar/*.json` وتحقّقها
+│   └── presentation/           شاشة الأقسام وشاشة القسم نفسه
+│
+├── features/reminders/         تذكير الصباح والمساء
+│   ├── domain/                 reminder_slot، reminders، منفذ reminder_scheduler،
+│   │                           وusecase واحد: update_reminder
+│   ├── data/                   التنفيذ بـ flutter_local_notifications
+│   └── presentation/           شيت الإعدادات
 │
 └── features/sebha/
     ├── domain/                   القواعد فقط: لا Flutter ولا تخزين ولا شاشة
@@ -152,13 +169,40 @@ Dhikr(
 
 ---
 
+## الأقسام وأذكار الصباح والمساء
+
+النص مش مكتوب في Dart. كل قسم ملف JSON في `assets/adhkar/`:
+
+```json
+{
+  "id": "morning", "name": "أذكار الصباح",
+  "items": [
+    { "id": "morning-01", "order": 1, "text": "…", "count": 1, "source": "حصن المسلم — ورد الصباح والمساء، البند 1" }
+  ]
+}
+```
+
+- الملف بيتقرأ مرة واحدة قبل أول فريم في `main.dart`، وبيتخزّن في `adhkarCategoriesProvider`.
+- قسم ملفه مش موجود مش بيتعرض خالص، عشان ما يبقاش فيه قسم فاضي. النص الديني ما يتكتبش بالتخمين: بيتنقل آليًا من نسخة منشورة، والمرجع لكل بند في `source`.
+- لو عايز تضيف قسم: حط الملف في `assets/adhkar/` وضيف مساره في `AdhkarAssetDataSource.paths`. الشكل واحد، والباقي بيتظبط لوحده.
+- «إضافة ذكر» اللي من عند صاحبه لسه في العدّاد نفسه (`تخصيص الأذكار`)، ودي مش بتتلمس لما تعدّل ملفات الأقسام.
+
+## التذكيرات
+
+- تذكير الصباح وتذكير المساء، كل واحد وقته وقسمه ومفتاح تشغيل.
+- `ReminderScheduler` منفذ في الـ domain؛ تنفيذه في `data/` بـ `flutter_local_notifications`. الاختبارات بتستخدم نسخة مزيفة بتسجّل اللي اتطلب منها.
+- لما التذكير يتشغّل: التطبيق بيطلب الإذن، ولو اترفض بيقول كده صريح وما بيدّعيش إن التذكير اتظبط. الاختيار نفسه بيتحفظ.
+- على Android: `POST_NOTIFICATIONS` و`RECEIVE_BOOT_COMPLETED` و`SCHEDULE_EXACT_ALARM` في الـ manifest، والمنبه الدقيق بيرجع لمنبه غير دقيق لو النظام رفض الإذن، و`compileSdk = 37` مطلوب للإشعارات.
+- على iOS: `AppDelegate.swift` ما اتلمسش، فالتذكير بيوصل والتطبيق مقفول، وما بيظهرش بانر والتطبيق مفتوح.
+- **محتاج تجربة على جهاز حقيقي**: الاختبارات بتغطي القواعد، لكن وصول الإشعار في ميعاده ما اتأكدش من هنا.
+
 ## الحفظ
 
 المفاتيح هي نفس مفاتيح نسخة الويب، والقراءة بتتحمّل الشكل القديم برضه:
 
 | المفتاح | القيمة |
 | --- | --- |
-| `sebha.v1` | `dhikr`، `target`، `counts`، و`adhkar` |
+| `sebha.v1` | `dhikr`، `target`، `counts`، `adhkar`، `sessions`، `reminders` |
 | `sebha.muted` | `1` أو `0` |
 
 `adhkar` هي القائمة بترتيبها، كل عنصر:
@@ -167,9 +211,23 @@ Dhikr(
 { "id": "tasbih", "text": "سُبْحَانَ اللَّهِ", "count": 33, "custom": false, "audio": "tasbih.mp3", "name": "تسبيح" }
 ```
 
-- `count` رقم، أو النص `"free"` للعدّ المفتوح.
+- `count` رقم صحيح دايمًا: العدد اللي بيخص البند أو الذكر. العدّ المفتوح مش هنا، هو `target: "free"` في السجل نفسه.
 - `audio` اسم ملف المقطع للأذكار المشحونة، و`null` للذكر المضاف.
 - `name` **حقل زيادة على الشكل المشترك**: الشكل المشترك مفيهوش مكان لاسم بعد التعديل، والتطبيقين بيتجاهلوا أي حقل مش عارفينه، فالسجل بيتقرأ في الاتنين. لو الاسم مش موجود، الاسم بيتبني من أول كلمات النص.
+
+`sessions` هي مكانك في كل قسم:
+
+```json
+{ "morning": { "index": 4, "count": 2 }, "evening": { "index": 0, "count": 0 } }
+```
+
+`reminders` هي التذكيرات:
+
+```json
+{ "morning": { "enabled": true, "time": "05:40", "category": "morning" }, "evening": { "enabled": false, "time": "18:00", "category": "evening" } }
+```
+
+الاتنين **حقلين زيادة على الشكل المشترك** زي `name`: نسخة الويب بتتجاهلهم، وسجل من غيرهم بيفتح بكل قسم من أوله وبالتذكيرات مقفولة. لو حصل إن السجل اتكتب من الويب، الحقول الزيادة بتضيع وترجع زي ما هي بعد أول تعديل من التطبيق.
 
 وقواعد القراءة زي الويب بالظبط: ذكر غير معروف يرجع للأول، سجل من غير `adhkar` بيتحمّل كالسبعة الأصلية بترتيبهم، الترتيب اللي في السجل هو ترتيب صاحبه، العدادت لازم تكون أرقام موجبة لأذكار موجودة، وأي ملف تالف يرجع لحالة جديدة من غير ما التطبيق يقع.
 
@@ -196,9 +254,9 @@ Dhikr(
 
 A dhikr and tasbih counter for Android and iOS, in Flutter and Dart, written with Clean Architecture and Riverpod. Every recorded dhikr plays the owner's own voice; nothing in this project synthesises speech.
 
-**What it does.** Count on a strand of 33, 99 or 100 stones, or count openly. Each tap adds a bead, buzzes, and plays that dhikr's recording. Progress, the selected dhikr, the mute switch and the whole list of adhkar survive a restart. The list is editable: add a dhikr with its own words and count, rename, delete, and drag the whole list into any order. A dhikr you add has no recording, so it counts silently.
+**What it does.** It opens on three sections: أذكار الصباح (24 items) and أذكار المساء (28 items) from حصن المسلم, each item counted to its own printed number and the section moving on by itself, with the place kept per section; and تسبيح, the counter. It also carries two daily reminders, each with its own time and section. Count on a strand of 33, 99 or 100 stones, or count openly. Each tap adds a bead, buzzes, and plays that dhikr's recording. Progress, the selected dhikr, the mute switch and the whole list of adhkar survive a restart. The list is editable: add a dhikr with its own words and count, rename, delete, and drag the whole list into any order. A dhikr you add has no recording, so it counts silently.
 
-**Architecture.** `lib/core` holds the cross-cutting pieces (theme, strings, storage and audio ports, haptics). `lib/features/sebha/domain` holds entities, repository interfaces and use cases and imports no Flutter at all. `lib/features/sebha/data` implements the repositories over a `KeyValueStore` port. `lib/features/sebha/presentation` holds the Riverpod wiring, the controller, the screens, and the strand drawn with `CustomPainter`.
+**Architecture.** `lib/core` holds the cross-cutting pieces (theme, strings, storage and audio ports, haptics). Three features, each split into `domain`, `data` and `presentation`: `sebha` (the counter, its list and its strand), `sections` (the adhkar sections read from JSON, one item at a time on the same strand) and `reminders` (the two daily slots). Domain layers import no Flutter at all; repositories are implemented over ports (`KeyValueStore`, `ReminderScheduler`), so the rules are tested without a device.
 
 **Run it.**
 
@@ -211,6 +269,10 @@ flutter run
 
 **Adding a dhikr with a recording** is one entry in `lib/features/sebha/data/datasources/dhikr_local_datasource.dart` plus the clip in `assets/audio/`. Adding one without a recording needs no code at all: it is done from the app's own list settings.
 
-**Adhkar text** is data, in `assets/adhkar/`, so a web build can read the same files. Sources and every open question are recorded in `assets/adhkar/README.md`.
+**Adhkar text** is data, in `assets/adhkar/`, so a web build can read the same files. It is copied from published copies by script, never typed, and sources and every open question are recorded in `assets/adhkar/README.md`.
+
+**Reminders** use `flutter_local_notifications`. They have not been tried on a real device yet: the rules are tested through a fake scheduler, and the Android permission and exact-alarm fallback are in place, but delivery at the chosen minute is unproven.
+
+**The APK** is built by `.github/workflows/android.yml` on a `v*` tag, because the machine this was written on cannot finish a release build. The workflow needs `permissions: contents: write` to attach the APK to the release.
 
 **Screenshots** are in `docs/screenshots/`.
