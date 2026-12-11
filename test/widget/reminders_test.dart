@@ -19,7 +19,7 @@ void main() {
     expect(find.text('تذكير المساء'), findsOneWidget);
     expect(find.text('06:00'), findsOneWidget);
     expect(find.text('18:00'), findsOneWidget);
-    expect(find.text('متوقف'), findsNWidgets(2));
+    expect(find.text('معطّل'), findsNWidgets(2));
     expect(find.text('مفعّل'), findsNothing);
   });
 
@@ -30,7 +30,7 @@ void main() {
         await pumpSebhaApp(tester, scheduler: scheduler);
     await openReminders(tester);
 
-    await tester.tap(find.text('متوقف').first);
+    await tester.tap(find.text('معطّل').first);
     await tester.pumpAndSettle();
 
     expect(find.text('مفعّل'), findsOneWidget);
@@ -47,12 +47,12 @@ void main() {
     await pumpSebhaApp(tester, scheduler: scheduler);
     await openReminders(tester);
 
-    await tester.tap(find.text('متوقف').last);
+    await tester.tap(find.text('معطّل').last);
     await tester.pumpAndSettle();
 
     expect(scheduler.scheduled.single.id, 'evening');
     expect(find.text('مفعّل'), findsOneWidget);
-    expect(find.text('متوقف'), findsOneWidget);
+    expect(find.text('معطّل'), findsOneWidget);
   });
 
   testWidgets('a refused permission is said plainly, and nothing is scheduled',
@@ -62,7 +62,7 @@ void main() {
     await pumpSebhaApp(tester, scheduler: scheduler);
     await openReminders(tester);
 
-    await tester.tap(find.text('متوقف').first);
+    await tester.tap(find.text('معطّل').first);
     await tester.pumpAndSettle();
 
     expect(scheduler.permissionAsked, 1);
@@ -94,13 +94,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(scheduler.cancelled, <String>['morning']);
-    expect(find.text('متوقف'), findsNWidgets(2));
+    expect(find.text('معطّل'), findsNWidgets(2));
   });
 
   testWidgets('the sheet survives a restart', (WidgetTester tester) async {
     final InMemoryKeyValueStore store = await pumpSebhaApp(tester);
     await openReminders(tester);
-    await tester.tap(find.text('متوقف').first);
+    await tester.tap(find.text('معطّل').first);
     await tester.pumpAndSettle();
 
     await pumpSebhaApp(tester, store: store);

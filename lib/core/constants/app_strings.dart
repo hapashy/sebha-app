@@ -84,7 +84,7 @@ abstract final class AppStrings {
   static const String eveningReminder = 'تذكير المساء';
   static const String reminderBody = 'وقت أذكارك';
   static const String reminderOn = 'مفعّل';
-  static const String reminderOff = 'متوقف';
+  static const String reminderOff = 'معطّل';
   static const String reminderHint =
       'التذكير بيوصلك في الوقت اللي تختاره، ويفتح القسم على طول.';
   static const String reminderPermissionDenied =
