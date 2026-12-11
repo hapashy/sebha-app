@@ -51,12 +51,41 @@ void main() {
     expect(tasbih.items.every((dynamic item) => item.count == 33), isTrue);
   });
 
-  test('a section whose text is not verified is not offered', () async {
+  test('the evening section is the ward with its own evening wording',
+      () async {
+    final AdhkarCategory evening = byId(await load(), 'evening');
+
+    expect(evening.name, 'أذكار المساء');
+    expect(evening.items, hasLength(28));
+    expect(evening.copy, contains('noor-alislam.com'));
+    // The evening wording, not the morning one carried over.
+    expect(
+      evening.items.any((dynamic item) => item.text.contains('أمسينا')),
+      isTrue,
+    );
+    expect(
+      evening.items.any((dynamic item) => item.text.contains('أمسيت')),
+      isTrue,
+    );
+    // Every item carries its words, its own number and where it came from.
+    for (final dynamic item in evening.items) {
+      expect(item.text.trim(), isNotEmpty, reason: item.id);
+      expect(item.count, greaterThan(0), reason: item.id);
+      expect(item.source, isNotEmpty, reason: item.id);
+    }
+    expect(
+      evening.items.map((dynamic item) => item.count).toSet(),
+      containsAll(<int>[1, 3, 4, 7, 10, 100]),
+    );
+  });
+
+  test('only the sections whose text is copied and checked are offered',
+      () async {
     final List<AdhkarCategory> all = await load();
 
     expect(
       all.map((AdhkarCategory category) => category.id),
-      <String>['morning', 'tasbih'],
+      <String>['morning', 'evening', 'tasbih'],
     );
   });
 
@@ -64,6 +93,7 @@ void main() {
     final List<AdhkarCategory> all = await load();
 
     expect(all.first.id, 'morning');
+    expect(all[1].id, 'evening');
     expect(all.last.id, 'tasbih');
   });
 }
