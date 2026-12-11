@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sebha/core/storage/key_value_store.dart';
 import 'package:sebha/features/sebha/data/datasources/sebha_local_datasource.dart';
+import 'package:sebha/features/reminders/domain/entities/reminder_slot.dart';
+import 'package:sebha/features/reminders/domain/entities/reminders.dart';
 import 'package:sebha/features/sections/domain/entities/session_progress.dart';
 import 'package:sebha/features/sebha/data/repositories/dhikr_repository_impl.dart';
 import 'package:sebha/features/sebha/data/repositories/sebha_repository_impl.dart';
@@ -324,6 +326,53 @@ void main() {
       expect(loaded.sessions['morning']!.index, 4);
       expect(loaded.sessions['morning']!.count, 2);
       expect(loaded, saved);
+    });
+
+    test('the two reminders are written and read back', () async {
+      final SebhaState saved = shipped().copyWith(
+        reminders: Reminders.initial().withSlot(
+          const ReminderSlot(
+            id: 'morning',
+            enabled: true,
+            hour: 5,
+            minute: 40,
+            categoryId: 'morning',
+          ),
+        ),
+      );
+
+      await repository.save(saved);
+
+      final Map<String, Object?> json = await storedJson();
+      expect(json['reminders'], <String, Object?>{
+        'morning': <String, Object?>{
+          'enabled': true,
+          'time': '05:40',
+          'category': 'morning',
+        },
+        'evening': <String, Object?>{
+          'enabled': false,
+          'time': '18:00',
+          'category': 'evening',
+        },
+      });
+
+      final SebhaState loaded = await repository.load();
+      expect(loaded.reminders, saved.reminders);
+      expect(loaded, saved);
+    });
+
+    test('a record with no reminders starts with both off', () async {
+      await store.writeString(
+        'sebha.v1',
+        '{"dhikr":"tasbih","target":33,"counts":{}}',
+      );
+
+      final SebhaState loaded = await repository.load();
+
+      expect(loaded.reminders, Reminders.initial());
+      expect(loaded.reminders.slots.any((ReminderSlot slot) => slot.enabled),
+          isFalse);
     });
 
     test('a record with no sessions starts every section at its first item',

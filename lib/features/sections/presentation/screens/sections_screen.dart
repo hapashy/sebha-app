@@ -10,6 +10,7 @@ import '../../../sebha/presentation/screens/sebha_screen.dart';
 import '../../../sebha/presentation/widgets/app_backdrop.dart';
 import '../../../sebha/presentation/widgets/app_buttons.dart';
 import '../../../sebha/presentation/widgets/app_icons.dart';
+import '../../../reminders/presentation/screens/reminders_sheet.dart';
 import '../../domain/entities/adhkar_category.dart';
 import '../../domain/entities/session_progress.dart';
 import '../providers/sections_providers.dart';
@@ -49,7 +50,13 @@ class SectionsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  const _Header(),
+                  _Header(
+                    onReminders: () => showModalBottomSheet<void>(
+                      context: context,
+                      backgroundColor: Colors.transparent,
+                      builder: (_) => const RemindersSheet(),
+                    ),
+                  ),
                   const SizedBox(height: 24),
                   Expanded(
                     child: ListView(
@@ -142,13 +149,22 @@ class SectionsScreen extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header();
+  const _Header({required this.onReminders});
+
+  final VoidCallback onReminders;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextAction(
+            label: AppStrings.reminders,
+            onTap: onReminders,
+          ),
+        ),
         Text(
           AppStrings.appName,
           style: const TextStyle(

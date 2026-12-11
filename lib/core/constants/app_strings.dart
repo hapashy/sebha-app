@@ -78,6 +78,21 @@ abstract final class AppStrings {
 
   static String adhkarCount(int count) => '$count أذكار';
 
+  // Reminders.
+  static const String reminders = 'التذكير';
+  static const String morningReminder = 'تذكير الصباح';
+  static const String eveningReminder = 'تذكير المساء';
+  static const String reminderBody = 'وقت أذكارك';
+  static const String reminderOn = 'مفعّل';
+  static const String reminderOff = 'متوقف';
+  static const String reminderHint =
+      'التذكير بيوصلك في الوقت اللي تختاره، ويفتح القسم على طول.';
+  static const String reminderPermissionDenied =
+      'الصلاحية مرفوضة: اسمح بالإشعارات من إعدادات الجهاز عشان التذكير يوصلك.';
+  static const String reminderSaved = 'اتحفظ التذكير';
+  static const String done = 'تم';
+  static String reminderAt(String time) => 'الساعة $time';
+
   static String sectionProgress(int done, int total) => '$done من $total';
   static String itemPosition(int position, int total) => '$position / $total';
   static String sessionDoneBody(String name) => 'خلّصت $name كلها.';

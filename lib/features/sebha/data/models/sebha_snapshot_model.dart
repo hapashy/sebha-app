@@ -1,3 +1,4 @@
+import 'package:sebha/features/reminders/domain/entities/reminders.dart';
 import 'package:sebha/features/sections/domain/entities/session_progress.dart';
 
 import '../../domain/entities/dhikr.dart';
@@ -25,6 +26,10 @@ import '../../domain/repositories/dhikr_repository.dart';
 /// `sessions` is the other added key: how far each adhkar section has been
 /// read, as `{sectionId: {index, count}}`. A record without it starts every
 /// section at its first item.
+///
+/// `reminders` is the third: the two daily reminders, as
+/// `{morning: {enabled, time, category}, evening: {...}}`. A record without it
+/// starts with both reminders off.
 class SebhaSnapshotModel {
   const SebhaSnapshotModel({
     required this.library,
@@ -32,6 +37,7 @@ class SebhaSnapshotModel {
     required this.counts,
     required this.openCounting,
     this.sessions = const <String, SessionProgress>{},
+    required this.reminders,
   });
 
   factory SebhaSnapshotModel.fromState(SebhaState state) => SebhaSnapshotModel(
@@ -40,6 +46,7 @@ class SebhaSnapshotModel {
         counts: Map<String, int>.unmodifiable(state.counts),
         openCounting: state.openCounting,
         sessions: Map<String, SessionProgress>.unmodifiable(state.sessions),
+        reminders: state.reminders,
       );
 
   factory SebhaSnapshotModel.parse(
@@ -96,6 +103,7 @@ class SebhaSnapshotModel {
       counts: counts,
       openCounting: openCounting,
       sessions: sessions,
+      reminders: Reminders.parse(json['reminders']),
     );
   }
 
@@ -104,6 +112,7 @@ class SebhaSnapshotModel {
   final Map<String, int> counts;
   final bool openCounting;
   final Map<String, SessionProgress> sessions;
+  final Reminders reminders;
 
   Map<String, Object?> toJson() => <String, Object?>{
         'dhikr': dhikrId,
@@ -111,6 +120,7 @@ class SebhaSnapshotModel {
             ? 'free'
             : (library.entryFor(dhikrId)?.count ?? 33),
         'counts': counts,
+        'reminders': reminders.toJson(),
         'sessions': <String, Object?>{
           for (final MapEntry<String, SessionProgress> entry
               in sessions.entries)
@@ -137,6 +147,7 @@ class SebhaSnapshotModel {
         muted: muted,
         openCounting: openCounting,
         sessions: sessions,
+        reminders: reminders,
       );
 
   /// With no `adhkar` key the shipped seven are used: each at 33, except the

@@ -1,3 +1,5 @@
+import 'package:sebha/features/reminders/domain/entities/reminder_slot.dart';
+import 'package:sebha/features/reminders/domain/entities/reminders.dart';
 import 'package:sebha/features/sections/domain/entities/session_progress.dart';
 
 import 'dhikr.dart';
@@ -23,7 +25,23 @@ class SebhaState {
     required this.muted,
     this.openCounting = false,
     this.sessions = const <String, SessionProgress>{},
-  });
+    Reminders? reminders,
+  }) : reminders = reminders ?? const Reminders(
+          morning: ReminderSlot(
+            id: 'morning',
+            enabled: false,
+            hour: 6,
+            minute: 0,
+            categoryId: 'morning',
+          ),
+          evening: ReminderSlot(
+            id: 'evening',
+            enabled: false,
+            hour: 18,
+            minute: 0,
+            categoryId: 'evening',
+          ),
+        );
 
   /// A fresh state over the shipped list, on its first dhikr.
   factory SebhaState.initial({
@@ -52,6 +70,9 @@ class SebhaState {
 
   /// How far each adhkar section has been read, keyed by the section's id.
   final Map<String, SessionProgress> sessions;
+
+  /// The two daily reminders and whether each one is on.
+  final Reminders reminders;
 
   /// The count the dhikr on screen is counted to right now.
   SebhaTarget get target => openCounting
@@ -89,6 +110,7 @@ class SebhaState {
     bool? muted,
     bool? openCounting,
     Map<String, SessionProgress>? sessions,
+    Reminders? reminders,
   }) =>
       SebhaState(
         library: library ?? this.library,
@@ -97,6 +119,7 @@ class SebhaState {
         muted: muted ?? this.muted,
         openCounting: openCounting ?? this.openCounting,
         sessions: sessions ?? this.sessions,
+        reminders: reminders ?? this.reminders,
       );
 
   @override
@@ -107,7 +130,8 @@ class SebhaState {
       other.muted == muted &&
       other.openCounting == openCounting &&
       _sameCounts(other.counts, counts) &&
-      _sameSessions(other.sessions, sessions);
+      _sameSessions(other.sessions, sessions) &&
+      other.reminders == reminders;
 
   @override
   int get hashCode => Object.hash(
@@ -116,6 +140,7 @@ class SebhaState {
         muted,
         openCounting,
         _countsHash(counts),
+        reminders,
         Object.hashAllUnordered(
           sessions.entries.map(
             (MapEntry<String, SessionProgress> entry) =>
@@ -128,7 +153,7 @@ class SebhaState {
   String toString() =>
       'SebhaState(dhikr: $dhikrId, target: ${target.storageValue}, '
       'open: $openCounting, library: ${library.ids}, counts: $counts, '
-      'sessions: $sessions, muted: $muted)';
+      'sessions: $sessions, reminders: $reminders, muted: $muted)';
 
   static bool _sameCounts(Map<String, int> a, Map<String, int> b) {
     if (a.length != b.length) return false;

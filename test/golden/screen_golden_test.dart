@@ -330,6 +330,30 @@ void main() {
     skip: !_enabled,
   );
 
+  testWidgets(
+    'the reminder settings, the morning one on',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(390, 844),
+        categories: _categories,
+        stored: <String, String>{
+          'sebha.v1': '{"dhikr":"tasbih","target":33,"counts":{},'
+              '"reminders":{"morning":{"enabled":true,"time":"05:40",'
+              '"category":"morning"},"evening":{"enabled":false,'
+              '"time":"19:15","category":"evening"}}}',
+        },
+      );
+      await tester.tap(find.text('التذكير'));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/sebha-reminders-390.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
   // The settings screen, at both widths, at the top of the list and scrolled to
   // the end, with eight adhkar so the list fills the space it is given.
 

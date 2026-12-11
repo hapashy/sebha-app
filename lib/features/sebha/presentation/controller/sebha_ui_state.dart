@@ -1,3 +1,4 @@
+import 'package:sebha/features/reminders/domain/entities/reminders.dart';
 import 'package:sebha/features/sections/domain/entities/session_progress.dart';
 
 import '../../domain/entities/dhikr.dart';
@@ -61,6 +62,9 @@ class SebhaUiState {
 
   /// How far each adhkar section has been read.
   Map<String, SessionProgress> get sessions => state.sessions;
+
+  /// The two daily reminders.
+  Reminders get reminders => state.reminders;
 
   int get progress => state.progress;
 

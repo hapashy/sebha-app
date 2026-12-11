@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:sebha/features/reminders/domain/entities/reminder_slot.dart';
+import 'package:sebha/features/reminders/domain/usecases/update_reminder.dart';
+import 'package:sebha/features/reminders/presentation/providers/reminders_providers.dart';
 import 'package:sebha/features/sections/domain/entities/adhkar_category.dart';
 import 'package:sebha/features/sections/domain/entities/adhkar_item.dart';
 import 'package:sebha/features/sections/domain/entities/session_progress.dart';
@@ -345,6 +348,20 @@ class SebhaController extends Notifier<SebhaUiState> {
     if (_disposed || next == null) return;
     state = state.copyWith(state: next, tapTick: state.tapTick + 1);
     _showHint(AppStrings.cleared);
+  }
+
+  // ---- reminders ----
+
+  /// Turns a reminder on or off, moves its time, or points it at another
+  /// section. Returns what happened, so the sheet can tell the owner when the
+  /// system refused.
+  Future<UpdateReminderResult?> setReminder(ReminderSlot slot) async {
+    final UpdateReminderResult? result =
+        await ref.read(updateReminderProvider)(state.state, slot);
+    if (_disposed || result == null) return null;
+
+    state = state.copyWith(state: result.state);
+    return result;
   }
 
   void _showHint(String text, {bool undo = false}) {
