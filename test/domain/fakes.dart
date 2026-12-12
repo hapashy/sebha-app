@@ -1,3 +1,4 @@
+import 'package:sebha/features/reminders/domain/entities/notification_settings.dart';
 import 'package:sebha/features/reminders/domain/entities/reminders.dart';
 import 'package:sebha/features/sections/domain/entities/session_progress.dart';
 import 'package:sebha/features/sebha/data/repositories/dhikr_repository_impl.dart';
@@ -61,6 +62,7 @@ SebhaState stateWith({
   SebhaLibrary? library,
   Map<String, SessionProgress> sessions = const <String, SessionProgress>{},
   Reminders? reminders,
+  NotificationSettings notifications = const NotificationSettings(),
 }) =>
     SebhaState(
       library: library ?? shippedLibrary(count: count),
@@ -70,4 +72,5 @@ SebhaState stateWith({
       openCounting: openCounting,
       sessions: sessions,
       reminders: reminders,
+      notifications: notifications,
     );

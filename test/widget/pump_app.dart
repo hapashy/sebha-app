@@ -14,12 +14,15 @@ import 'package:sebha/features/sebha/domain/repositories/sebha_repository.dart';
 import 'package:sebha/core/constants/app_strings.dart';
 import 'package:sebha/features/sebha/presentation/providers/sebha_providers.dart';
 import 'package:sebha/features/sebha/presentation/widgets/app_icons.dart';
-import 'package:sebha/features/reminders/domain/entities/reminder_slot.dart';
 import 'package:sebha/features/reminders/domain/repositories/reminder_scheduler.dart';
 import 'package:sebha/features/reminders/presentation/providers/reminders_providers.dart';
 import 'package:sebha/features/sections/domain/entities/adhkar_category.dart';
 import 'package:sebha/features/sections/domain/entities/adhkar_item.dart';
 import 'package:sebha/features/sections/presentation/providers/sections_providers.dart';
+
+import '../domain/reminder_fakes.dart';
+
+export '../domain/reminder_fakes.dart';
 
 /// Pumps the real app against an in-memory store, silent audio and no haptics,
 /// with motion switched off so the frame tree can settle.
@@ -75,28 +78,6 @@ Future<InMemoryKeyValueStore> pumpSebhaApp(
   await tester.pumpAndSettle();
 
   return keyValueStore;
-}
-
-/// A scheduler that records what the app asked of the device.
-class FakeReminderScheduler implements ReminderScheduler {
-  FakeReminderScheduler({this.permission = true});
-
-  bool permission;
-  int permissionAsked = 0;
-  final List<ReminderSlot> scheduled = <ReminderSlot>[];
-  final List<String> cancelled = <String>[];
-
-  @override
-  Future<bool> ensurePermission() async {
-    permissionAsked++;
-    return permission;
-  }
-
-  @override
-  Future<void> schedule(ReminderSlot slot) async => scheduled.add(slot);
-
-  @override
-  Future<void> cancel(String slotId) async => cancelled.add(slotId);
 }
 
 /// A section to drive the screens with, so a widget test does not depend on the

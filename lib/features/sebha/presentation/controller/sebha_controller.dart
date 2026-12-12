@@ -2,8 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:sebha/features/reminders/domain/entities/notification_settings.dart';
+import 'package:sebha/features/reminders/domain/entities/place.dart';
+import 'package:sebha/features/reminders/domain/entities/prayer_id.dart';
 import 'package:sebha/features/reminders/domain/entities/reminder_slot.dart';
-import 'package:sebha/features/reminders/domain/usecases/update_reminder.dart';
+import 'package:sebha/features/reminders/domain/entities/reminders.dart';
+import 'package:sebha/features/reminders/domain/usecases/save_reminder_settings.dart';
+import 'package:sebha/features/reminders/domain/usecases/sync_reminders.dart';
 import 'package:sebha/features/reminders/presentation/providers/reminders_providers.dart';
 import 'package:sebha/features/sections/domain/entities/adhkar_category.dart';
 import 'package:sebha/features/sections/domain/entities/adhkar_item.dart';
@@ -352,17 +357,65 @@ class SebhaController extends Notifier<SebhaUiState> {
 
   // ---- reminders ----
 
-  /// Turns a reminder on or off, moves its time, or points it at another
-  /// section. Returns what happened, so the sheet can tell the owner when the
-  /// system refused.
-  Future<UpdateReminderResult?> setReminder(ReminderSlot slot) async {
-    final UpdateReminderResult? result =
-        await ref.read(updateReminderProvider)(state.state, slot);
+  /// Saves a change to any of the seven reminders and rebuilds the queue.
+  ///
+  /// Returns null when nothing changed, and otherwise what the system did with
+  /// it, so the sheet can tell the owner the truth about a refused permission.
+  Future<ReminderSaveResult?> saveReminders({
+    NotificationSettings? notifications,
+    Reminders? adhkar,
+  }) async {
+    final ReminderSaveResult? result = await ref.read(
+      saveReminderSettingsProvider,
+    )(state.state, notifications: notifications, adhkar: adhkar);
     if (_disposed || result == null) return null;
 
     state = state.copyWith(state: result.state);
     return result;
   }
+
+  /// Turns one of the two adhkar reminders on or off, or moves its time.
+  Future<ReminderSaveResult?> setReminder(ReminderSlot slot) {
+    if (!slot.isValid) return Future<ReminderSaveResult?>.value();
+    return saveReminders(adhkar: state.state.reminders.withSlot(slot));
+  }
+
+  /// Turns one of the five prayers on or off.
+  Future<ReminderSaveResult?> setPrayer(PrayerId prayer, bool on) =>
+      saveReminders(
+        notifications: state.state.notifications.withPrayer(prayer, on),
+      );
+
+  /// Turns all seven reminders off, or back on as they were.
+  Future<ReminderSaveResult?> setNotificationsEnabled(bool enabled) =>
+      saveReminders(
+        notifications: state.state.notifications.copyWith(enabled: enabled),
+      );
+
+  /// How long after the prayer the reminder comes.
+  Future<ReminderSaveResult?> setPrayerOffset(int minutes) => saveReminders(
+        notifications: state.state.notifications.copyWith(
+          prayerOffsetMinutes:
+              minutes.clamp(NotificationSettings.minOffsetMinutes,
+                  NotificationSettings.maxOffsetMinutes),
+        ),
+      );
+
+  /// The city the times are calculated for.
+  Future<ReminderSaveResult?> setPlace(Place place) {
+    if (!place.isValid) return Future<ReminderSaveResult?>.value();
+    return saveReminders(
+      notifications: state.state.notifications.copyWith(place: place),
+    );
+  }
+
+  /// Rebuilds the queue from what is already saved, without asking anything.
+  ///
+  /// Run when the app opens, when it comes back to the foreground, and after a
+  /// tap: the window rolls forward, a changed timezone is picked up, and a
+  /// queue the system dropped is put back.
+  Future<ReminderSyncResult> resyncReminders() =>
+      ref.read(syncRemindersProvider)(state.state);
 
   void _showHint(String text, {bool undo = false}) {
     _hintTimer?.cancel();

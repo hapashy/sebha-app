@@ -11,6 +11,8 @@ import 'package:sebha/features/sebha/domain/entities/dhikr_entry.dart';
 import 'package:sebha/features/sebha/domain/entities/sebha_library.dart';
 import 'package:sebha/features/sebha/domain/entities/sebha_state.dart';
 import 'package:sebha/features/sebha/presentation/screens/adhkar_manager_screen.dart';
+import 'package:sebha/core/constants/app_strings.dart';
+import 'package:sebha/features/reminders/presentation/screens/reminders_sheet.dart';
 import 'package:sebha/features/sebha/presentation/screens/sebha_screen.dart';
 import 'package:sebha/features/sections/data/repositories/adhkar_content_repository_impl.dart';
 import 'package:sebha/features/sections/domain/entities/adhkar_category.dart';
@@ -432,6 +434,24 @@ void main() {
       await expectLater(
         find.byType(AdhkarManagerScreen),
         matchesGoldenFile('goldens/sebha-manager-360-bottom.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the notification settings at 390',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(390, 844),
+        categories: _categories,
+      );
+      await tester.tap(find.text(AppStrings.reminders));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(RemindersSheet),
+        matchesGoldenFile('goldens/sebha-reminders-390.png'),
       );
     },
     skip: !_enabled,

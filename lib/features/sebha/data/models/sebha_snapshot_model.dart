@@ -1,3 +1,4 @@
+import 'package:sebha/features/reminders/domain/entities/notification_settings.dart';
 import 'package:sebha/features/reminders/domain/entities/reminders.dart';
 import 'package:sebha/features/sections/domain/entities/session_progress.dart';
 
@@ -38,6 +39,7 @@ class SebhaSnapshotModel {
     required this.openCounting,
     this.sessions = const <String, SessionProgress>{},
     required this.reminders,
+    this.notifications = const NotificationSettings(),
   });
 
   factory SebhaSnapshotModel.fromState(SebhaState state) => SebhaSnapshotModel(
@@ -47,6 +49,7 @@ class SebhaSnapshotModel {
         openCounting: state.openCounting,
         sessions: Map<String, SessionProgress>.unmodifiable(state.sessions),
         reminders: state.reminders,
+        notifications: state.notifications,
       );
 
   factory SebhaSnapshotModel.parse(
@@ -104,6 +107,7 @@ class SebhaSnapshotModel {
       openCounting: openCounting,
       sessions: sessions,
       reminders: Reminders.parse(json['reminders']),
+      notifications: NotificationSettings.parse(json['notifications']),
     );
   }
 
@@ -113,6 +117,7 @@ class SebhaSnapshotModel {
   final bool openCounting;
   final Map<String, SessionProgress> sessions;
   final Reminders reminders;
+  final NotificationSettings notifications;
 
   Map<String, Object?> toJson() => <String, Object?>{
         'dhikr': dhikrId,
@@ -121,6 +126,7 @@ class SebhaSnapshotModel {
             : (library.entryFor(dhikrId)?.count ?? 33),
         'counts': counts,
         'reminders': reminders.toJson(),
+        'notifications': notifications.toJson(),
         'sessions': <String, Object?>{
           for (final MapEntry<String, SessionProgress> entry
               in sessions.entries)
@@ -148,6 +154,7 @@ class SebhaSnapshotModel {
         openCounting: openCounting,
         sessions: sessions,
         reminders: reminders,
+        notifications: notifications,
       );
 
   /// With no `adhkar` key the shipped seven are used: each at 33, except the

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'core/storage/key_value_store.dart';
 import 'core/theme/app_colors.dart';
+import 'features/reminders/data/system_zone.dart';
 import 'features/sebha/data/datasources/sebha_local_datasource.dart';
 import 'features/sebha/data/repositories/dhikr_repository_impl.dart';
 import 'features/sebha/data/repositories/sebha_repository_impl.dart';
@@ -36,6 +37,12 @@ Future<void> main() async {
   ));
 
   final KeyValueStore store = await SharedPreferencesStore.open();
+
+  // The device's own zone, before anything is scheduled: a reminder is a wall
+  // clock on his phone, and a zone assumed to be UTC puts every one of them
+  // hours off.
+  await prepareDeviceTimeZone();
+
   final DhikrRepository dhikrs = DhikrRepositoryImpl();
   final SebhaRepository sebha = SebhaRepositoryImpl(
     SebhaLocalDataSource(store),

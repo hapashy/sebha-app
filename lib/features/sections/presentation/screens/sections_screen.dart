@@ -54,6 +54,9 @@ class SectionsScreen extends ConsumerWidget {
                     onReminders: () => showModalBottomSheet<void>(
                       context: context,
                       backgroundColor: Colors.transparent,
+                      // Seven reminders and a place do not fit a half sheet.
+                      isScrollControlled: true,
+                      useSafeArea: true,
                       builder: (_) => const RemindersSheet(),
                     ),
                   ),

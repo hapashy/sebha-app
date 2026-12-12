@@ -93,6 +93,34 @@ abstract final class AppStrings {
   static const String done = 'تم';
   static String reminderAt(String time) => 'الساعة $time';
 
+  // The seven reminders.
+  static const String notifications = 'الإشعارات';
+  static const String notificationsMaster = 'كل التذكيرات';
+  static const String notificationsMasterSummary =
+      'خمسة بعد الصلوات، واثنان للأذكار.';
+  static const String notificationsMasterHint =
+      'لمّا تقفلها كلها، مفيش أي إشعار هيوصلك.';
+  static const String notificationsOffHint =
+      'التذكيرات متوقفة. شغّلها عشان توصلك في وقتها.';
+  static const String prayersGroup = 'بعد الصلوات';
+  static const String adhkarGroup = 'أذكار الصباح والمساء';
+  static const String offsetTitle = 'وقت التذكير بعد الصلاة';
+  static const String placeTitle = 'المكان';
+  static const String chooseCity = 'اختر المدينة';
+  static const String useMyLocation = 'استخدم موقعي';
+  static const String myLocation = 'موقعي الحالي';
+  static const String locationUnavailable =
+      'مقدرناش ناخد موقعك، وهنحسب على المدينة اللي اخترتها.';
+  static const String locationReading = 'بندور على موقعك…';
+  static const String prayersNotReady = 'بنحسب المواعيد…';
+
+  static String offsetMinutes(int minutes) => minutes == 0
+      ? 'مع الصلاة'
+      : 'بعد الصلاة بـ $minutes دقيقة';
+
+  /// `الفجر 05:12` — the prayer and the clock time it is at today.
+  static String prayerAt(String prayer, String time) => '$prayer $time';
+
   static String sectionProgress(int done, int total) => '$done من $total';
   static String itemPosition(int position, int total) => '$position / $total';
   static String sessionDoneBody(String name) => 'خلّصت $name كلها.';

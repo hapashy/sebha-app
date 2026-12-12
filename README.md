@@ -80,11 +80,13 @@ lib/
 │   ├── data/                   قراءة `assets/adhkar/*.json` وتحقّقها
 │   └── presentation/           شاشة الأقسام وشاشة القسم نفسه
 │
-├── features/reminders/         تذكير الصباح والمساء
-│   ├── domain/                 reminder_slot، reminders، منفذ reminder_scheduler،
-│   │                           وusecase واحد: update_reminder
-│   ├── data/                   التنفيذ بـ flutter_local_notifications
-│   └── presentation/           شيت الإعدادات
+├── features/reminders/         سبع تذكيرات: خمسة بعد الصلوات، واثنان للأذكار
+│   ├── domain/                 notification_settings، prayer_id، place، reminder_copy،
+│   │                           الخطة (reminder_planner) والمنافذ: prayer_time_source،
+│   │                           reminder_scheduler، device_location
+│   ├── data/                   مواعيد الصلاة بـ adhan_dart (أم القرى)، التنفيذ بـ
+│   │                           flutter_local_notifications، الموقع بـ geolocator
+│   └── presentation/           شيت الإعدادات واختيار المدينة
 │
 └── features/sebha/
     ├── domain/                   القواعد فقط: لا Flutter ولا تخزين ولا شاشة
@@ -189,12 +191,17 @@ Dhikr(
 
 ## التذكيرات
 
-- تذكير الصباح وتذكير المساء، كل واحد وقته وقسمه ومفتاح تشغيل.
+- سبع تذكيرات: خمسة بعد الصلوات الخمس، وتذكير الصباح وتذكير المساء. كل واحد ليه مفتاح، وفوقهم مفتاح واحد بيقفلهم كلهم، ووقت التذكير بعد الصلاة قابل للتعديل (١٠ دقايق في الأصل).
+- مواعيد الصلاة بتتحسب على الجهاز من غير نت: `adhan_dart` بطريقة أم القرى، والمدينة في الأصل جدة وفي قائمة مدن، و«استخدم موقعي» بـ `geolocator` وبيرجع للمدينة لو الإذن اترفض.
+- المنطقة الزمنية بتتقرأ من الجهاز (`flutter_timezone`) ومش مفترضة UTC؛ دي كانت المشكلة اللي خلت التذكير القديم يضرب في ساعة غلط.
+- الجدول نافذة سبعة أيام لكل تذكير، بتتبني من جديد كل مرة التطبيق يفتح أو يرجع للمقدمة أو بعد إعادة تشغيل الجهاز أو تغيير المنطقة الزمنية، والنسخة القديمة بتتشال كلها قبل ما الجديدة تتحط، فما فيش تكرار.
+- النص بيتغيّر كل يوم: ست جمل لكل صلاة وتمانية للأذكار، والاختيار بيوم السنة، فاليومين الورا بعض مش بيتكرروا.
 - `ReminderScheduler` منفذ في الـ domain؛ تنفيذه في `data/` بـ `flutter_local_notifications`. الاختبارات بتستخدم نسخة مزيفة بتسجّل اللي اتطلب منها.
 - لما التذكير يتشغّل: التطبيق بيطلب الإذن، ولو اترفض بيقول كده صريح وما بيدّعيش إن التذكير اتظبط. الاختيار نفسه بيتحفظ.
-- على Android: `POST_NOTIFICATIONS` و`RECEIVE_BOOT_COMPLETED` و`SCHEDULE_EXACT_ALARM` في الـ manifest، والمنبه الدقيق بيرجع لمنبه غير دقيق لو النظام رفض الإذن، و`compileSdk = 37` مطلوب للإشعارات.
-- على iOS: `AppDelegate.swift` ما اتلمسش، فالتذكير بيوصل والتطبيق مقفول، وما بيظهرش بانر والتطبيق مفتوح.
-- **محتاج تجربة على جهاز حقيقي**: الاختبارات بتغطي القواعد، لكن وصول الإشعار في ميعاده ما اتأكدش من هنا.
+- الضغط على الإشعار بيفتح القسم بتاعه، ولو التطبيق كان مقفول بيفتح عليه برضه.
+- على Android: `POST_NOTIFICATIONS` و`RECEIVE_BOOT_COMPLETED` و`SCHEDULE_EXACT_ALARM` و`ACCESS_COARSE_LOCATION` في الـ manifest، والمنبه الدقيق بيرجع لمنبه غير دقيق لو النظام رفض الإذن، و`compileSdk = 37` مطلوب للإشعارات. ما فيش طلب استثناء من تحسين البطارية: المنبه الدقيق بـ `allowWhileIdle` هو اللي بيشتغل في الـ Doze، والاستثناء مقيد في Play.
+- على iOS: `NSLocationWhenInUseUsageDescription` مطلوب للموقع، و`AppDelegate.swift` ما اتلمسش، فالتذكير بيوصل والتطبيق مقفول.
+- **محتاج تجربة على جهاز حقيقي**: الاختبارات بتغطي القواعد والجدول وإعادة البناء بعد إعادة التشغيل وتغيير المنطقة الزمنية، لكن وصول الإشعار نفسه في ميعاده ما اتأكدش من هنا.
 
 ## الحفظ
 
@@ -202,7 +209,7 @@ Dhikr(
 
 | المفتاح | القيمة |
 | --- | --- |
-| `sebha.v1` | `dhikr`، `target`، `counts`، `adhkar`، `sessions`، `reminders` |
+| `sebha.v1` | `dhikr`، `target`، `counts`، `adhkar`، `sessions`، `reminders`، `notifications` |
 | `sebha.muted` | `1` أو `0` |
 
 `adhkar` هي القائمة بترتيبها، كل عنصر:
@@ -229,6 +236,14 @@ Dhikr(
 
 الاتنين **حقلين زيادة على الشكل المشترك** زي `name`: نسخة الويب بتتجاهلهم، وسجل من غيرهم بيفتح بكل قسم من أوله وبالتذكيرات مقفولة. لو حصل إن السجل اتكتب من الويب، الحقول الزيادة بتضيع وترجع زي ما هي بعد أول تعديل من التطبيق.
 
+`notifications` هي مفتاح التذكيرات ومفتاح الصلوات ومكان الحساب:
+
+```json
+{ "enabled": true, "offset": 10, "prayers": { "fajr": true, "dhuhr": false, "asr": false, "maghrib": false, "isha": false }, "place": { "id": "jeddah", "name": "جدة", "lat": 21.4858, "lon": 39.1925 } }
+```
+
+سجل من غير `notifications` بيفتح بمفتاح التذكيرات شغال والصلوات مقفولة وجدة مكانًا، يعني زي سجل قبل الميزة بالظبط.
+
 وقواعد القراءة زي الويب بالظبط: ذكر غير معروف يرجع للأول، سجل من غير `adhkar` بيتحمّل كالسبعة الأصلية بترتيبهم، الترتيب اللي في السجل هو ترتيب صاحبه، العدادت لازم تكون أرقام موجبة لأذكار موجودة، وأي ملف تالف يرجع لحالة جديدة من غير ما التطبيق يقع.
 
 ---
@@ -254,9 +269,9 @@ Dhikr(
 
 A dhikr and tasbih counter for Android and iOS, in Flutter and Dart, written with Clean Architecture and Riverpod. Every recorded dhikr plays the owner's own voice; nothing in this project synthesises speech.
 
-**What it does.** It opens on three sections: أذكار الصباح (24 items) and أذكار المساء (28 items) from حصن المسلم, each item counted to its own printed number and the section moving on by itself, with the place kept per section; and تسبيح, the counter. It also carries two daily reminders, each with its own time and section. Count on a strand of 33, 99 or 100 stones, or count openly. Each tap adds a bead, buzzes, and plays that dhikr's recording. Progress, the selected dhikr, the mute switch and the whole list of adhkar survive a restart. The list is editable: add a dhikr with its own words and count, rename, delete, and drag the whole list into any order. A dhikr you add has no recording, so it counts silently.
+**What it does.** It opens on three sections: أذكار الصباح (24 items) and أذكار المساء (28 items) from حصن المسلم, each item counted to its own printed number and the section moving on by itself, with the place kept per section; and تسبيح, the counter. It also carries seven reminders: one after each of the five prayers, and one for the morning adhkar and one for the evening, each with its own switch, all of them behind one master switch, with prayer times calculated on the phone by Umm al-Qura for a city he picks or his own position. Count on a strand of 33, 99 or 100 stones, or count openly. Each tap adds a bead, buzzes, and plays that dhikr's recording. Progress, the selected dhikr, the mute switch and the whole list of adhkar survive a restart. The list is editable: add a dhikr with its own words and count, rename, delete, and drag the whole list into any order. A dhikr you add has no recording, so it counts silently.
 
-**Architecture.** `lib/core` holds the cross-cutting pieces (theme, strings, storage and audio ports, haptics). Three features, each split into `domain`, `data` and `presentation`: `sebha` (the counter, its list and its strand), `sections` (the adhkar sections read from JSON, one item at a time on the same strand) and `reminders` (the two daily slots). Domain layers import no Flutter at all; repositories are implemented over ports (`KeyValueStore`, `ReminderScheduler`), so the rules are tested without a device.
+**Architecture.** `lib/core` holds the cross-cutting pieces (theme, strings, storage and audio ports, haptics). Three features, each split into `domain`, `data` and `presentation`: `sebha` (the counter, its list and its strand), `sections` (the adhkar sections read from JSON, one item at a time on the same strand) and `reminders` (seven of them, the five prayers and the two adhkar slots). Domain layers import no Flutter at all; repositories are implemented over ports (`KeyValueStore`, `ReminderScheduler`, `PrayerTimeSource`, `DeviceLocation`), so the rules are tested without a device.
 
 **Run it.**
 
@@ -271,7 +286,7 @@ flutter run
 
 **Adhkar text** is data, in `assets/adhkar/`, so a web build can read the same files. It is copied from published copies by script, never typed, and sources and every open question are recorded in `assets/adhkar/README.md`.
 
-**Reminders** use `flutter_local_notifications`. They have not been tried on a real device yet: the rules are tested through a fake scheduler, and the Android permission and exact-alarm fallback are in place, but delivery at the chosen minute is unproven.
+**Reminders** use `flutter_local_notifications`, with the prayer times from `adhan_dart` and the device zone from `flutter_timezone`. They have not been tried on a real device yet: the plan, the rotation, the permission flow and the rebuild after a reboot or a timezone change are all tested, but delivery at the chosen minute is unproven.
 
 **The APK** is built by `.github/workflows/android.yml` on a `v*` tag, because the machine this was written on cannot finish a release build. The workflow needs `permissions: contents: write` to attach the APK to the release.
 
