@@ -1,0 +1,42 @@
+name: Fix names only outside workflows
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Strip the numeric prefix
+        run: |
+          python3 - <<'PY'
+          import os, re
+          renamed = []
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = [d for d in dirs if d not in ('.git', '.github')]
+              for name in files:
+                  m = re.match(r'^(\d+)-(.+)$', name)
+                  if not m:
+                      continue
+                  src = os.path.join(root, name)
+                  dst = os.path.join(root, m.group(2))
+                  os.replace(src, dst)
+                  renamed.append((src, dst))
+          for src, dst in renamed:
+              print('renamed', src, '->', dst)
+          print(len(renamed), 'files renamed')
+          PY
+
+      - name: Commit and push
+        run: |
+          git config user.name "Sebha"
+          git config user.email "sebha@local"
+          git add -A -- . ':!.github'
+          git commit -m "أسماء الملفات: شيل الترقيم اللي حطه الرفع" || echo "nothing to commit"
+          git push
