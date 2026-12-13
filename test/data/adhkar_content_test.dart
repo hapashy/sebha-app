@@ -36,6 +36,53 @@ void main() {
         <int>{1, 3, 4, 7, 10, 100});
   });
 
+  test('the seven crowns come from the seven sources, each with its number',
+      () async {
+    final AdhkarCategory crowns = byId(await load(), 'crowns');
+
+    expect(crowns.name, 'التيجان السبعة');
+    expect(crowns.items, hasLength(7));
+    expect(
+      crowns.items.map((dynamic item) => item.name),
+      <String>[
+        'تاج الذكر',
+        'تاج التسبيح',
+        'تاج الدعاء',
+        'تاج الاستغفار',
+        'تاج التحصين',
+        'تاج تفريج الكرب',
+        'تاج راحة البال',
+      ],
+    );
+    expect(
+      crowns.items.map((dynamic item) => item.order),
+      List<int>.generate(7, (int i) => i + 1),
+    );
+
+    // Each crown carries its own reference: a hadith number or an ayah.
+    for (final dynamic item in crowns.items) {
+      expect(item.text.trim(), isNotEmpty, reason: item.id);
+      expect(item.source, isNotEmpty, reason: item.id);
+      expect(item.sourceFull, isNotEmpty, reason: item.id);
+      expect(item.count, greaterThan(0), reason: item.id);
+      expect(item.name, isNotEmpty, reason: item.id);
+      expect(
+        RegExp(r'(البخاري|مسلم|أبو داود|الترمذي|البقرة|الأنبياء)')
+            .hasMatch(item.source as String),
+        isTrue,
+        reason: '${item.id} has no reference: ${item.source}',
+      );
+    }
+
+    // The counts are the ones the evidence states, not one number for all.
+    expect(
+      <int>[for (final dynamic item in crowns.items) item.count as int],
+      <int>[100, 3, 1, 1, 3, 1, 1],
+    );
+    // The note says the set is a known compilation, not a single hadith.
+    expect(crowns.note, contains('ليست حديثًا واحدًا'));
+  });
+
   test('the tasbih section keeps the recordings it shipped with', () async {
     final AdhkarCategory tasbih = byId(await load(), 'tasbih');
 
@@ -85,7 +132,7 @@ void main() {
 
     expect(
       all.map((AdhkarCategory category) => category.id),
-      <String>['morning', 'evening', 'tasbih'],
+      <String>['morning', 'evening', 'crowns', 'tasbih'],
     );
   });
 
@@ -94,6 +141,7 @@ void main() {
 
     expect(all.first.id, 'morning');
     expect(all[1].id, 'evening');
+    expect(all[2].id, 'crowns');
     expect(all.last.id, 'tasbih');
   });
 }

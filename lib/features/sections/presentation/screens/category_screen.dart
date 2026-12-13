@@ -14,6 +14,7 @@ import '../../../sebha/presentation/widgets/app_buttons.dart';
 import '../../../sebha/presentation/widgets/app_icons.dart';
 import '../../../sebha/presentation/widgets/back_to_sections.dart';
 import '../../../sebha/presentation/widgets/hint_line.dart';
+import '../widgets/crown_art.dart';
 import '../../../sebha/presentation/widgets/stage_metrics.dart';
 import '../../domain/entities/adhkar_category.dart';
 import '../../domain/entities/adhkar_item.dart';
@@ -109,6 +110,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
       body = item == null
           ? _FinishedView(
               category: category,
+              crowns: category.id == AppStrings.crownsId,
               onStartOver: () => _reset(category),
               onBack: () => Navigator.of(context).maybePop(),
             )
@@ -116,6 +118,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
               category: category,
               item: item,
               progress: progress,
+              crowns: category.id == AppStrings.crownsId,
               hint: _hint,
               hintLive: _hintLive,
               onReset: () => _reset(category),
@@ -226,6 +229,7 @@ class _CountingView extends StatelessWidget {
     required this.category,
     required this.item,
     required this.progress,
+    required this.crowns,
     required this.hint,
     required this.hintLive,
     required this.onReset,
@@ -236,11 +240,28 @@ class _CountingView extends StatelessWidget {
   final AdhkarCategory category;
   final AdhkarItem item;
   final SessionProgress progress;
+
+  /// «التيجان السبعة»: the crown takes the place of the strand.
+  final bool crowns;
+
   final String hint;
   final bool hintLive;
   final VoidCallback onReset;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
+
+  /// The words, in the family the dhikr is read in.
+  Widget _dhikrText() => Text(
+    item.text,
+    textAlign: TextAlign.center,
+    style: const TextStyle(
+      fontFamily: AppFonts.amiri,
+      fontSize: 19,
+      height: 1.95,
+      color: AppColors.goldHigh,
+      shadows: <Shadow>[Shadow(color: Color(0x4DE7C583), blurRadius: 26)],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -259,26 +280,64 @@ class _CountingView extends StatelessWidget {
           onBack: () => Navigator.of(context).maybePop(),
           onReset: onReset,
         ),
+        if (crowns) ...<Widget>[
+          const SizedBox(height: 8),
+          CrownStrip(
+            total: category.length,
+            current: progress.index,
+            wornCount: progress.index,
+          ),
+        ],
         const SizedBox(height: 12),
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-            child: Center(
-              child: Text(
-                item.text,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontFamily: AppFonts.amiri,
-                  fontSize: 19,
-                  height: 1.95,
-                  color: AppColors.goldHigh,
-                  shadows: <Shadow>[
-                    Shadow(color: Color(0x4DE7C583), blurRadius: 26),
-                  ],
+          child: crowns
+              ? LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints box) {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 2,
+                        vertical: 4,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: box.maxHeight),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            Text(
+                              item.name,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontFamily: AppFonts.cairo,
+                                fontSize: 12,
+                                letterSpacing: 2.6,
+                                color: AppColors.creamFaint,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            CrownStage(
+                              stone: CrownTones.of(item.order),
+                              progress: crownFraction(
+                                progress.count,
+                                item.count,
+                              ),
+                              worn: progress.count >= item.count,
+                              pulse: progress.index * 1000 + progress.count,
+                            ),
+                            const SizedBox(height: 10),
+                            _dhikrText(),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                )
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 2,
+                    vertical: 4,
+                  ),
+                  child: Center(child: _dhikrText()),
                 ),
-              ),
-            ),
-          ),
         ),
         if (item.source.isNotEmpty) ...<Widget>[
           const SizedBox(height: 6),
@@ -303,10 +362,11 @@ class _CountingView extends StatelessWidget {
           metrics: metrics,
         ),
         const SizedBox(height: 10),
-        ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: metrics.strandMaxWidth),
-          child: StrandView(beadCount: beads, progress: lit),
-        ),
+        if (!crowns)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: metrics.strandMaxWidth),
+            child: StrandView(beadCount: beads, progress: lit),
+          ),
         const SizedBox(height: 4),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -413,11 +473,13 @@ class _CountRow extends StatelessWidget {
 class _FinishedView extends StatelessWidget {
   const _FinishedView({
     required this.category,
+    required this.crowns,
     required this.onStartOver,
     required this.onBack,
   });
 
   final AdhkarCategory category;
+  final bool crowns;
   final VoidCallback onStartOver;
   final VoidCallback onBack;
 
@@ -432,7 +494,7 @@ class _FinishedView extends StatelessWidget {
         ),
         const Spacer(),
         Text(
-          AppStrings.sessionDone,
+          crowns ? AppStrings.crownWorn : AppStrings.sessionDone,
           style: const TextStyle(
             fontFamily: AppFonts.cairo,
             fontSize: 11,
@@ -441,8 +503,17 @@ class _FinishedView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
+        if (crowns) ...<Widget>[
+          CrownStrip(
+            total: category.length,
+            current: -1,
+            wornCount: category.length,
+            size: 30,
+          ),
+          const SizedBox(height: 12),
+        ],
         Text(
-          category.name,
+          crowns ? AppStrings.crownsDoneTitle : category.name,
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontFamily: AppFonts.amiri,
@@ -453,7 +524,9 @@ class _FinishedView extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          AppStrings.sessionDoneBody(category.name),
+          crowns
+              ? AppStrings.crownsDoneBody
+              : AppStrings.sessionDoneBody(category.name),
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontFamily: AppFonts.cairo,

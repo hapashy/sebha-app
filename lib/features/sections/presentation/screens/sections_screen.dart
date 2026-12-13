@@ -14,6 +14,7 @@ import '../../../reminders/presentation/screens/reminders_sheet.dart';
 import '../../domain/entities/adhkar_category.dart';
 import '../../domain/entities/session_progress.dart';
 import '../providers/sections_providers.dart';
+import '../widgets/crown_art.dart';
 import 'category_screen.dart';
 
 /// What the app opens on: the sections, in the order they are said.
@@ -83,6 +84,13 @@ class SectionsScreen extends ConsumerWidget {
                         else
                           _adhkarCard(context, ui, evening),
                         const SizedBox(height: 10),
+                        if (_find(all, AppStrings.crownsId) != null)
+                          _crownsCard(
+                            context,
+                            ui,
+                            _find(all, AppStrings.crownsId)!,
+                          ),
+                        const SizedBox(height: 10),
                         _SectionCard(
                           title: AppStrings.sectionTasbih,
                           subtitle: '${AppStrings.sectionTasbihNote} · '
@@ -151,6 +159,36 @@ class SectionsScreen extends ConsumerWidget {
   }
 }
 
+/// «التيجان السبعة»: seven crowns, each said to its own number, with the crown
+/// of the one being said drawn in the middle of its screen.
+Widget _crownsCard(
+  BuildContext context,
+  SebhaUiState ui,
+  AdhkarCategory category,
+) {
+  final SessionProgress progress =
+      ui.sessions[category.id] ?? SessionProgress.start(category.id);
+  final int done = progress.doneCount(category);
+  final bool finished = progress.isDone(category);
+
+  return _SectionCard(
+    title: category.name,
+    subtitle: finished
+        ? AppStrings.crownsDoneTitle
+        : '${AppStrings.sectionCrownsNote} · '
+            '${AppStrings.sectionProgress(done, category.length)}',
+    mark: const CrownGlyph(size: 17),
+    fraction: category.length == 0 ? 0 : done / category.length,
+    finished: finished,
+    action: AppStrings.openSection,
+    onTap: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CategoryScreen(categoryId: category.id),
+      ),
+    ),
+  );
+}
+
 class _Header extends StatelessWidget {
   const _Header({required this.onReminders});
 
@@ -197,6 +235,7 @@ class _SectionCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.note,
+    this.mark,
     this.fraction,
     this.finished = false,
     this.action,
@@ -206,6 +245,10 @@ class _SectionCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final String? note;
+
+  /// A small drawing in front of the title, for a section with its own mark.
+  final Widget? mark;
+
   final double? fraction;
   final bool finished;
   final String? action;
@@ -231,6 +274,7 @@ class _SectionCard extends StatelessWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
+                if (mark != null) ...<Widget>[mark!, const SizedBox(width: 8)],
                 Expanded(
                   child: Text(
                     title,

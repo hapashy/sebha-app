@@ -73,6 +73,15 @@ abstract final class AppStrings {
   static const String sessionFinished = 'تمّ القسم';
   static const String openCounter = 'افتح العدّاد';
   static const String loading = 'لحظة…';
+  static const String sectionCrowns = 'التيجان السبعة';
+  static const String sectionCrownsNote = 'سبعة تيجان';
+  static const String crownsId = 'crowns';
+  static const String crownWorn = 'لبست التاج';
+  static const String crownWornNext = 'لبست التاج · اللي بعده';
+  static const String crownsDoneTitle = 'لبست التيجان السبعة';
+  static const String crownsDoneBody =
+      'سبعة تيجان كاملة، من الذكر والتسبيح والدعاء والاستغفار والتحصين وتفريج الكرب وراحة البال.';
+  static const String crownNote = 'كل تاج بنصه ومرجعه، والعدد من نص الدليل.';
   static const String sectionMorning = 'أذكار الصباح';
   static const String sectionEvening = 'أذكار المساء';
 

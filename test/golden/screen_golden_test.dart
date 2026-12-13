@@ -471,4 +471,94 @@ void main() {
     },
     skip: !_enabled,
   );
+
+  // «التيجان السبعة»: the card on the sections screen, a crown being said, and
+  // the seven worn.
+
+  testWidgets(
+    'the crowns, first crown',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(390, 844),
+        categories: _categories,
+      );
+      await tester.tap(find.text('التيجان السبعة'));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(CategoryScreen),
+        matchesGoldenFile('goldens/sebha-crowns-390.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the crowns, fourth crown, two counted',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(390, 844),
+        categories: _categories,
+        stored: <String, String>{
+          'sebha.v1':
+              '{"dhikr":"tasbih","target":33,"counts":{"tasbih":8},'
+                  '"sessions":{"crowns":{"index":3,"count":2}}}',
+        },
+      );
+      await tester.tap(find.text('التيجان السبعة'));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(CategoryScreen),
+        matchesGoldenFile('goldens/sebha-crowns-390-fourth.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the crowns, all seven worn',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(390, 844),
+        categories: _categories,
+        stored: <String, String>{
+          'sebha.v1':
+              '{"dhikr":"tasbih","target":33,"counts":{"tasbih":8},'
+                  '"sessions":{"crowns":{"index":7,"count":0}}}',
+        },
+      );
+      await tester.tap(find.text('التيجان السبعة'));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(CategoryScreen),
+        matchesGoldenFile('goldens/sebha-crowns-390-done.png'),
+      );
+    },
+    skip: !_enabled,
+  );
+
+  testWidgets(
+    'the crowns at 360, the longest crown',
+    (WidgetTester tester) async {
+      await pumpSebhaApp(
+        tester,
+        size: const Size(360, 780),
+        categories: _categories,
+        stored: <String, String>{
+          'sebha.v1':
+              '{"dhikr":"tasbih","target":33,"counts":{"tasbih":8},'
+                  '"sessions":{"crowns":{"index":3,"count":0}}}',
+        },
+      );
+      await tester.tap(find.text('التيجان السبعة'));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(CategoryScreen),
+        matchesGoldenFile('goldens/sebha-crowns-360-long.png'),
+      );
+    },
+    skip: !_enabled,
+  );
 }

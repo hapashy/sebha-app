@@ -17,6 +17,7 @@ class AdhkarAssetDataSource {
   static const List<String> paths = <String>[
     'assets/adhkar/morning.json',
     'assets/adhkar/evening.json',
+    'assets/adhkar/crowns.json',
     'assets/adhkar/tasbih.json',
   ];
 
